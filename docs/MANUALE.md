@@ -129,6 +129,16 @@ circa un quinto. Le tracce restano allineate al campione con il click e tra loro
 come sono. Con il **Plus**, in *Impostazioni › Account* sotto Google Drive, scegli se convertirli anche per il
 Drive (*Converti in MP3*, la scelta iniziale) o caricarli così come sono.
 
+**Video verificati e compressi.** Prima di caricare un video il computer lo apre e controlla che si possa
+riprodurre (la riga dice *verifica del video*), poi lo comprime (*compressione del video*) in **MP4 H.264 con
+audio AAC**, il formato che suonano tutte le versioni di LiveTools: finestra video, uscita NDI, web e tablet.
+La qualità resta quella dell'originale (circa 7,5 Mbps per un 1080p a 30 fotogrammi, mai più dell'originale);
+i video più grandi di 1920×1080 diventano 1920×1080, la frequenza dei fotogrammi non cambia e l'audio AAC
+passa così com'è. Un video già leggero e in MP4 H.264 si carica com'è; MOV, WebM, VP9, Opus e simili vengono
+convertiti. Il messaggio finale dice quanto si è risparmiato (es. *compresso: 50 MB → 22 MB*). Un file
+danneggiato o in un formato che il computer non sa leggere né convertire non viene caricato e il messaggio
+spiega perché. La compressione richiede circa metà della durata del video; il file originale resta sul disco.
+
 Quando l'amministratore attiva i limiti dei piani, l'app te lo dice prima di provarci:
 
 - con il **Free**, oltre i 10 brani nella libreria non puoi crearne di nuovi (né dalla pagina **Brani** né

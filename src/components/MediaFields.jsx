@@ -121,6 +121,8 @@ function UploadRow({ upload }) {
         <span className="small ellipsis">
           {upload.name}
           {upload.phase === 'mp3' && <span className="muted"> · conversione in MP3</span>}
+          {upload.phase === 'check' && <span className="muted"> · verifica del video</span>}
+          {upload.phase === 'video' && <span className="muted"> · compressione del video</span>}
           {upload.phase === 'sync' && <span className="muted"> · sincronizzazione con il multitraccia…</span>}
         </span>
         <span className="bar-progress">

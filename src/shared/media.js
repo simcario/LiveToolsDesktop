@@ -431,36 +431,51 @@ export function uploadMedia(storage, target, file, onProgress, { store = 'cloud'
 
 /**
  * uploadMedia, converting first a WAV, AIFF or FLAC file to MP3 when `mp3`
- * (mediaDestination in planGuard.js decides). onProgress(0..1, phase) with phase
- * 'mp3' while converting and 'upload' after. Returns { promise, cancel, file }:
- * `file` is the File really uploaded once the promise settles (the MP3, or the
- * original), for the local cache.
+ * (mediaDestination in planGuard.js decides) and checking and compressing a video
+ * when `video` (video-compress.js: an MP4 H.264 + AAC that every player plays).
+ * onProgress(0..1, phase) with phase 'mp3' while converting, 'check' and 'video'
+ * while checking and compressing a video, 'upload' after. Returns { promise,
+ * cancel, file, compressed }: `file` is the File really uploaded once the promise
+ * settles (the MP3, the compressed video, or the original), for the local cache;
+ * `compressed` = { from, to } bytes when a video was made smaller.
  */
-export function uploadMediaFile(storage, target, file, onProgress, { store = 'cloud', mp3 = false, device = null } = {}) {
-  if (!mp3 || !isLossless(file)) {
+export function uploadMediaFile(storage, target, file, onProgress, { store = 'cloud', mp3 = false, video = true, device = null } = {}) {
+  const prepare = mp3 && isLossless(file) ? 'mp3' : video && isVideoFile(file) ? 'check' : null;
+  if (!prepare) {
     const up = uploadMedia(storage, target, file, (p) => onProgress?.(p, 'upload'), { store, device });
-    return { ...up, file };
+    return { ...up, file, compressed: null };
   }
   const abort = new AbortController();
   let upload = null;
   const handle = {
     file,
+    compressed: null,
     cancel: () => {
       abort.abort();
       upload?.cancel();
     },
   };
-  onProgress?.(0, 'mp3');
-  handle.promise = import('./mp3')
-    .then(({ toMp3 }) => toMp3(file, (p) => onProgress?.(p, 'mp3'), abort.signal))
-    .then((converted) => {
-      if (abort.signal.aborted) throw Object.assign(new Error('Caricamento annullato'), { code: 'storage/canceled' });
-      handle.file = converted;
-      upload = uploadMedia(storage, target, converted, (p) => onProgress?.(p, 'upload'), { store });
-      return upload.promise;
-    });
+  onProgress?.(0, prepare);
+  const converted =
+    prepare === 'mp3'
+      ? import('./mp3').then(({ toMp3 }) => toMp3(file, (p) => onProgress?.(p, 'mp3'), abort.signal))
+      : import('./video-compress')
+          .then(({ prepareVideo }) => prepareVideo(file, onProgress, abort.signal))
+          .then((r) => {
+            handle.compressed = r.compressed;
+            return r.file;
+          });
+  handle.promise = converted.then((ready) => {
+    if (abort.signal.aborted) throw Object.assign(new Error('Caricamento annullato'), { code: 'storage/canceled' });
+    handle.file = ready;
+    upload = uploadMedia(storage, target, ready, (p) => onProgress?.(p, 'upload'), { store, device });
+    return upload.promise;
+  });
   return handle;
 }
+
+/** " (compresso: 308 MB → 95 MB)" for the message once a video is uploaded, or "". */
+export const compressedNote = (c) => (c ? ` (compresso: ${formatBytes(c.from)} → ${formatBytes(c.to)})` : '');
 
 /** Copies a file already in Storage to another owner (same descriptor, new path). */
 export async function copyMediaFile(storage, media, target) {

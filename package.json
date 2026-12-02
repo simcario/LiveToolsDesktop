@@ -1,6 +1,6 @@
 {
   "name": "livetools-desktop",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "private": true,
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -29,6 +29,7 @@
     "@tauri-apps/plugin-updater": "^2.14.1",
     "firebase": "^13.1.0",
     "marked": "^15.0.12",
+    "mediabunny": "1.66.5",
     "pdfjs-dist": "5.7.284",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
