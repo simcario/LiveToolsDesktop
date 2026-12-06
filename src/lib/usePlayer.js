@@ -4,13 +4,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { emit, listen } from '@tauri-apps/api/event';
 import { convertFileSrc } from '@tauri-apps/api/core';
-import { audioFades, clickMixOf, clickMuteSpans, clickVolumeOf, cueTrackOf, fadeStop, isVideoItem, padHoldOf, padLeadOf, playedAutomation, regionsOf, rehearsalGroup, stemsOf, VIDEO_AUDIO_ID, videoAudioStem, videoFades, videoOf } from '../shared/media.js';
+import { audioFades, clickMixOf, clickMuteSpans, clickVolumeOf, cueTrackOf, fadeStop, isVideoItem, padHoldOf, padLeadOf, playedAutomation, mediaTarget, regionsOf, rehearsalGroup, saveMediaDuration, stemsOf, VIDEO_AUDIO_ID, videoAudioStem, videoFades, videoOf } from '../shared/media.js';
 import { tempoSections } from '../shared/tempoMap.js';
 import { clearStageMute, setStageMute, trackMuted, writeMix } from './songMix';
 import { isSeparator } from '../shared/setlists.js';
 import { eqOf, inputOf } from '../shared/eq.js';
 import { dbToGain, engine, engineStatus, onSongEnded, onStretchProgress, subscribeStatus } from './engine';
 import { driveStage } from './data';
+import { db } from './firebase';
 import { editDraft } from './drafts';
 import { setNdiStill, setNdiVideoSource } from './ndi';
 import { liveCueLocal, liveCuePlan, makeLiveCues } from './cueTrack';
@@ -285,6 +286,8 @@ export function usePlayer({ user, setlist, items, settings, canDrive, canEdit, n
       setLoaded(state);
       if (state.sync.error) notify(`Griglia non allineata: ${state.sync.error}`, true);
       requestPeaks(state.tracks.map((a) => a.local));
+      // The real length of the song, for the duration of the setlist (only at its own tempo and with every file).
+      if (!missing && state.rate === 1 && sl?.id && editableSong(item, ctx.current.canEdit)) saveMediaDuration(db, mediaTarget(sl.id, item), item, state.duration).catch(() => {});
       if (missing) notify(`${missing} tracce di “${item.title}” non disponibili (offline o non scaricate)`, true);
       else if (!state.sync.error && gridUnsure(item, state.sync)) notify(unsureText(item, state.sync), true);
       else if (!state.sync.error) notify(null);

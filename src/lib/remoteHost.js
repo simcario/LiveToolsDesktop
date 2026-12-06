@@ -11,7 +11,7 @@ import { getMix, useMix } from './settings';
 import { buildLanes, laneColor } from './lanes';
 import { groupMixKey } from './usePlayer';
 import { prompterShare } from './cues';
-import { jumpToSection, sectionIndexAt, songBeats, songSections } from './sections';
+import { gridLines, jumpTime, jumpToSection, nearestLine, sectionIndexAt, songBeats, songSections } from './sections';
 import { newRemoteCode, onRemoteMessage, useRemoteState } from './remote';
 import { setActiveScene, useScenes } from './scenes';
 
@@ -264,6 +264,17 @@ export function useRemoteHost({ settings, update, chooseSetlist, mixer, setlist,
             if (!it) break;
             if (a.play) p.launch(it);
             else p.load(it);
+            break;
+          }
+          case 'seek': {
+            // Playhead moved from the remote, as a tap on the Palco waveform: playing, a jump on the
+            // next bar (or beat) to the nearest bar; stopped, straight there.
+            const to = Number(a.to);
+            if (!Number.isFinite(to) || !(st.duration > 0)) break;
+            const target = Math.max(0, Math.min(st.duration, to));
+            if (st.playing && st.position >= 0) {
+              engine.scheduleJump({ at: jumpTime(s.jumpQuant === 'beat' ? 'beat' : 'bar', st.position + (st.ahead || 0), c.beats, c.sections), to: nearestLine(gridLines(c.beats, '1'), target), repeat: false });
+            } else engine.locate(nearestLine(gridLines(c.beats, 'beat'), target));
             break;
           }
           case 'section': {

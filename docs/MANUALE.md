@@ -63,7 +63,8 @@ Con più computer o la band in rete: chi guida preme **Guida**, gli altri **Segu
 4. Puoi usare l'app subito, con il piano Free. Le scalette condivise con te (anche tramite link di invito)
    si aprono con tutto il loro materiale, anche se appartengono a un account a pagamento.
 
-La schermata di avvio elenca in basso il software di terze parti usato dall'app, con le sue licenze.
+All'avvio compare per qualche secondo una piccola finestra con il logo (non più a tutto schermo), poi si apre
+l'app. La finestra di avvio elenca in basso il software di terze parti usato dall'app, con le sue licenze.
 LiveTools per Windows è software libero sotto licenza GNU GPL versione 3: licenza e link al codice sorgente sono in
 **Impostazioni › Aggiornamenti › Licenza e crediti**.
 
@@ -255,7 +256,13 @@ Ogni modifica finisce nello storico della scaletta. Il pulsante **Storico e anal
 versione precedente*), **Versioni** (le copie della scaletta salvate da sole prima delle modifiche, al massimo ogni 30
 minuti, o con *Salva versione ora*; *Ripristina* rimette la scaletta com'era e salva prima quella attuale) e
 **Analisi** (ripartizione dei generi scritti nella scheda *Brano*, durata stimata, brani suonati e durata effettiva
-dal via del live). Colonne personalizzate e condivisione si gestiscono dall'app web.
+dal via del live).
+
+**Durata della scaletta.** Per i brani con tracce o video caricati la durata non serve scriverla: conta quella dei
+file. L'app la legge quando il file viene caricato e la aggiorna quando il brano viene caricato nel Palco (con i
+tagli e gli spostamenti fatti nell'Arrangement; per un video, fino al punto di fine). La durata scritta a mano vale
+per i brani senza file e per pause e discorsi. Nell'elenco, passando sopra la durata di un brano, il suggerimento
+*Dalla durata delle tracce o del video* dice da dove viene. Totale, ora di fine prevista e Analisi usano queste durate. Colonne personalizzate e condivisione si gestiscono dall'app web.
 
 ![La pagina Scaletta: elenco dei brani con tipo, spartito, tonalità e BPM; a destra l'ispettore del brano](img/pagina-scaletta.png)
 

@@ -177,7 +177,7 @@ export function withSongMedia(items, songs, canEdit) {
     const cueTrack = song.cueTrack !== undefined ? song.cueTrack : it.cueTrack;
     const regions = song.regions !== undefined ? song.regions : it.regions;
     // scenes: the mix of the song in each scene of the desktop (desktop lib/scenes.js).
-    return { ...it, stems: song.stems || [], video: song.video || null, score: song.score || null, cueTrack: cueTrack || null, regions: regions || null, scenes: song.scenes || null, songEditable: canEdit(song) };
+    return { ...it, stems: song.stems || [], video: song.video || null, score: song.score || null, cueTrack: cueTrack || null, regions: regions || null, scenes: song.scenes || null, mediaDuration: song.mediaDuration ?? it.mediaDuration ?? null, mediaDurationKey: song.mediaDurationKey ?? it.mediaDurationKey ?? null, songEditable: canEdit(song) };
   });
 }
 

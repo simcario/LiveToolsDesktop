@@ -396,6 +396,11 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
   );
   const lead = settings.prompterLead || 0;
   const current = useEngineStatus((s) => (s.songId === item?.id ? cueIndexAt(cues, s.position + lead) : -1));
+  // The list of the recorded changes keeps the one on screen in sight while the song plays.
+  const cueList = useRef(null);
+  useEffect(() => {
+    cueList.current?.querySelector('.pr-cue.is-on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [current]);
 
   // Undoable change (slides and cues; typing is not recorded).
   const change = useCallback(
@@ -773,7 +778,7 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
               </button>
             )}
           </div>
-          <div className="pr-cues">
+          <div className="pr-cues" ref={cueList}>
             {!cues.length && (
               <p className="pr-note">
                 Carica il brano, premi <b>Registra</b> e poi play: durante la riproduzione clicca le slide (o usa i tasti) nel

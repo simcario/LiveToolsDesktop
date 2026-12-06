@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="dark" />
+    <title>LiveTools</title>
+    <!-- Splash window: small and borderless (tauri.conf.json, label "splash"), shown while the
+         main window loads hidden; lib/splash.js closes it (splash_done in src-tauri/src/lib.rs). -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0f17;
+        user-select: none;
+        cursor: default;
+      }
+      #splash {
+        box-sizing: border-box;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0 28px 18px;
+        border: 1px solid #1f2937;
+        background: radial-gradient(ellipse at 50% 38%, #161d2b 0%, #0b0f17 72%);
+      }
+      #splash .splash-top {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+      }
+      #splash .splash-logo {
+        width: 300px;
+        animation: splash-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #splash .splash-tagline {
+        margin: 0;
+        font: 600 14px 'Inter', system-ui, 'Segoe UI', sans-serif;
+        letter-spacing: 0.04em;
+        color: #cbd5e1;
+        animation: splash-in 700ms 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #splash .splash-tagline:empty {
+        display: none;
+      }
+      #splash .splash-bar {
+        width: 160px;
+        height: 2px;
+        border-radius: 2px;
+        background: #1e293b;
+        overflow: hidden;
+      }
+      #splash .splash-bar::after {
+        content: '';
+        display: block;
+        width: 40%;
+        height: 100%;
+        background: #f59e0b;
+        animation: splash-load 1.2s ease-in-out infinite;
+      }
+      #splash .splash-credits {
+        display: grid;
+        gap: 3px;
+        font: 400 10px/1.45 'Inter', system-ui, 'Segoe UI', sans-serif;
+        color: #64748b;
+        text-align: center;
+        animation: splash-in 700ms 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #splash .splash-credits b {
+        font-weight: 600;
+        color: #94a3b8;
+      }
+      #splash .splash-credits p {
+        margin: 0;
+      }
+      /* ASIO Compatible logo, unaltered (Steinberg ASIO Usage Guidelines §1.e-f). */
+      #splash .splash-asio {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 4px;
+      }
+      #splash .splash-asio img {
+        height: 26px;
+        width: auto;
+      }
+      @keyframes splash-in {
+        from {
+          opacity: 0;
+          transform: scale(0.96);
+        }
+      }
+      @keyframes splash-load {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(250%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .splash-logo,
+        #splash .splash-tagline,
+        #splash .splash-credits,
+        #splash .splash-bar::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="splash" aria-hidden="true">
+      <div class="splash-top">
+        <img class="splash-logo" src="/brand/logo-full.png" alt="" />
+        <!-- Slogan: fill in when ready. -->
+        <p class="splash-tagline"></p>
+        <div class="splash-bar"></div>
+      </div>
+      <!-- Software in the app (package.json, src-tauri/Cargo.toml): keep in step with the dependencies. -->
+      <div class="splash-credits">
+        <p>
+          <b>App</b> Tauri (opener, dialog, updater, process) · React · Vite · Firebase · PDF.js · Marked · Inter · JetBrains Mono ·
+          Microsoft WebView2
+        </p>
+        <p>
+          <b>Audio e video</b> cpal · Steinberg ASIO SDK (GPLv3) · Symphonia · Signalsmith Stretch · rtrb · midir · Media Foundation · NDI®
+          Runtime
+        </p>
+        <p><b>Librerie Rust</b> serde · parking_lot · ureq · url · sha2 · base64 · rand · libloading · windows-rs</p>
+        <p>
+          <b>LiveTools</b> © 2026 simcario · software libero sotto licenza GNU GPL v3 o successiva, senza alcuna garanzia · codice sorgente su
+          github.com/simcario/LiveToolsDesktop
+        </p>
+        <p class="splash-asio">
+          <img src="/brand/asio-compatible.svg" alt="ASIO Compatible" />
+          <span>ASIO is a registered trademark of Steinberg Media Technologies GmbH. NDI® è un marchio registrato di Vizrt NDI AB.</span>
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

@@ -39,6 +39,23 @@ fn engine_load(engine: State<'_, Engine>, song: SongSpec) -> Result<SongLoad, St
 }
 
 /// Automatic detection of the audio interfaces plugged in and out (audio/watch.rs), on or off.
+/// The main window is ready (lib/splash.js): it shows up maximized and the small
+/// splash window (splash.html) closes. Also called by setup after a while, so a
+/// page that fails to start never leaves the program invisible.
+#[tauri::command]
+fn splash_done(app: tauri::AppHandle) {
+    if let Some(main) = app.get_webview_window("main") {
+        if !main.is_visible().unwrap_or(true) {
+            let _ = main.show();
+            let _ = main.maximize();
+            let _ = main.set_focus();
+        }
+    }
+    if let Some(splash) = app.get_webview_window("splash") {
+        let _ = splash.close();
+    }
+}
+
 #[tauri::command]
 fn audio_watch(enabled: bool) {
     audio::watch::set_enabled(enabled);
@@ -201,6 +218,13 @@ pub fn run() {
         .manage(monitor.clone())
         .setup(move |app| {
             media::init(app.handle());
+            // Safety net for the splash: the main window shows up anyway after 20 s.
+            let late = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(20));
+                let run = late.clone();
+                let _ = late.run_on_main_thread(move || splash_done(run));
+            });
             // Interfaces plugged in and out: the default output takes over a lost one.
             let (reopen, emit) = (app.handle().clone(), app.handle().clone());
             audio::watch::start(
@@ -242,6 +266,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            splash_done,
             midi::midi_outputs,
             midi::midi_send,
             midi::midi_release,

@@ -19,6 +19,8 @@ import {
   TIME_SIGNATURES,
   toggleOptions,
   totalDuration,
+  itemDuration,
+  mediaDuration,
 } from '../shared/setlists.js';
 import { chartLyricBlocks, KEYS, lyricBlocksText, plainLyricBlocks, transposeKey } from '../shared/music.js';
 import { deleteItemMedia, deletionNote, mediaPaths, mediaTarget, stemsOf, videoOf } from '../shared/media.js';
@@ -1089,7 +1091,7 @@ export default function SetlistEditor({ user, setlist, items, itemDocs, numbers,
                   <span className="small">
                     {it.bpm && <b className="mono">{it.bpm}</b>} <span className="faint">{it.timeSig || ''}</span>
                   </span>
-                  <span className="mono small">{formatDuration(it.duration)}</span>
+                  <span className="mono small" title={mediaDuration(it) ? 'Dalla durata delle tracce o del video' : undefined}>{formatDuration(itemDuration(it) || null)}</span>
                   {tableCols.map((c) => (
                     <span key={c.id} className="se-cell" onClick={(e) => e.stopPropagation()}>
                       <Cell column={c} value={it.values?.[c.id]} canEdit={canEdit} onSet={(v) => setValue(it, c, v)} />

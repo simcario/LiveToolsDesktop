@@ -5,6 +5,23 @@ versioni [SemVer](https://semver.org/lang/it/). Procedura di rilascio: [docs/REL
 
 ## [Non rilasciato]
 
+## [0.1.33] — 2026-12-06
+
+### Durata della scaletta dai file
+- `setlists.js` (condiviso col web): `mediaDuration(it)` = durata misurata dal player (`mediaDuration` sul brano, valida solo se `mediaDurationKey` = `mediaKey(it)`, cioè gli id dei file non sono cambiati) oppure il file più lungo (`duration` sul descrittore di stem e video); per un elemento video si ferma a `videoEnd`. `itemDuration` = quella o la durata scritta a mano; `totalDuration`, `setlistStats`, `expectedEnd` e `genreBreakdown` la usano.
+- `uploadMedia` (`media.js`) legge la durata del file con `probeDuration` (metadati di `<audio>`/`<video>`, timeout 20 s) e la scrive sul descrittore.
+- `usePlayer` alla `commit` di un brano (tutti i file presenti, tempo originale, brano modificabile) salva la durata del motore con `saveMediaDuration` (solo se cambia di oltre 0,5 s). `withSongMedia` porta `mediaDuration`/`mediaDurationKey` dal brano di libreria.
+- Elenco della scaletta, tessere del Palco e Dettaglio mostrano la durata calcolata (suggerimento *Dalla durata delle tracce o del video*).
+
+### Splash
+- Finestra a parte piccola e senza bordi (`splash.html`, finestra `splash` 720×420 in `tauri.conf.json`, senza ombra per evitare il bordo chiaro di Windows 11); la principale parte nascosta e `splash_done` (lib.rs) la mostra massimizzata e chiude lo splash, al più tardi dopo 20 s. Resta almeno 4 s.
+
+### Gobbo
+- La vista Gobbo (modifica) segue il brano caricato: `App.jsx` seleziona il brano del player quando cambia e quando si apre la vista (non dopo *Apri nel Gobbo*, `pickedForPrompter`); prima mostrava il brano selezionato, disallineato da quello in esecuzione. L'elenco *Cambi registrati* scorre al cambio in corso.
+
+### Telecomando
+- Comando `seek {to}`: come un tocco sulla forma d'onda del Palco (in play salto quantizzato alla battuta più vicina, da fermo locate al movimento più vicino). Icone `lock`/`unlock`.
+
 ## [0.1.31] — 2026-11-23
 
 ### Scene del mix

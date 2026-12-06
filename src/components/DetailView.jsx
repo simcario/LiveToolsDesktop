@@ -1,4 +1,4 @@
-import { formatDuration, PLAYBACK_TYPES } from '../shared/setlists.js';
+import { formatDuration, itemDuration, PLAYBACK_TYPES } from '../shared/setlists.js';
 import { compareGroups, formatBytes, groupLabel, rehearsalGroup, STEM_ROLES, stemsOf, videoOf } from '../shared/media.js';
 import { keyLabel } from '../shared/music.js';
 import { ensureItems, useMediaCache } from '../lib/mediaCache';
@@ -92,7 +92,7 @@ export default function DetailView({ item, number, lanes, player, mixer, onVideo
             </div>
             <div className="d-tile">
               <span>Durata</span>
-              <b>{item.duration ? formatDuration(item.duration) : '—'}</b>
+              <b>{itemDuration(item) ? formatDuration(itemDuration(item)) : '—'}</b>
             </div>
           </div>
           <div className="d-actions">

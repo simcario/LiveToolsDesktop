@@ -248,14 +248,29 @@ function Workspace({ user }) {
   const lanes = useMemo(() => buildLanes(songs), [songs]);
   const selected = items.find((i) => i.id === selectedId && !isSeparator(i)) || player.loadedItem || songs[0] || null;
   const page = ['setlist', 'songs'].includes(settings.page) ? settings.page : 'live';
+  // The Gobbo view follows the song in the player: started from the setlist (Carica e suona, next song,
+  // auto-advance, remote) while another one was selected, it would show the slides of the wrong song.
+  const loadedId = player.loaded?.itemId;
+  const followLoaded = page === 'live' && settings.view === 'prompter';
+  // Also on opening the view, unless a song was picked for it on purpose (openInPrompter).
+  const pickedForPrompter = useRef(false);
+  useEffect(() => {
+    if (!followLoaded) return;
+    if (pickedForPrompter.current) {
+      pickedForPrompter.current = false;
+      return;
+    }
+    if (loadedId) setSelectedId(loadedId);
+  }, [loadedId, followLoaded]);
   // Palco takes the whole window: the setlist is inside it, no Browser and no Dettaglio.
   const stage = page === 'live' && settings.view === 'stage' && !!setlistId;
   const openInPrompter = useCallback(
     (itemId) => {
       setSelectedId(itemId);
+      if (!followLoaded) pickedForPrompter.current = true;
       update({ page: 'live', view: 'prompter' });
     },
-    [update],
+    [update, followLoaded],
   );
   // Mixer of the song in the player: Dettaglio → Mixer and its window (F3).
   const mixer = useMixer({ player, lanes, canEdit, setlistId, notify });

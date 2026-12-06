@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
     build: {
       target: ['es2022', 'chrome105', 'safari15'],
       chunkSizeWarningLimit: 2000,
+      // splash.html: the small splash window shown while the main one loads (tauri.conf.json).
+      rollupOptions: { input: { main: 'index.html', splash: 'splash.html' } },
     },
   };
 });

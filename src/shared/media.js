@@ -15,7 +15,7 @@
 
 import { arrayUnion, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { deleteObject, getBytes, ref, uploadBytes, uploadBytesResumable } from 'firebase/storage';
-import { newId } from './setlists';
+import { mediaKey, newId } from './setlists';
 import { copyDriveFile, deleteDriveFile, driveInner, drivePath, isDrivePath, uploadToDrive } from './drive';
 
 // Role of a stem: decides the output it goes to on the desktop (output matrix).
@@ -392,6 +392,59 @@ function mediaPath(target, id, file) {
  * caller keeps the file in its cache). The choice is mediaDestination in planGuard.js.
  */
 export function uploadMedia(storage, target, file, onProgress, { store = 'cloud', device = null } = {}) {
+  const up = uploadMediaRaw(storage, target, file, onProgress, { store, device });
+  // The length of the file, for the duration of the setlist (setlists.js mediaDuration).
+  const length = probeDuration(file);
+  return { ...up, promise: Promise.all([up.promise, length]).then(([media, duration]) => (duration ? { ...media, duration } : media)) };
+}
+
+/**
+ * Length in seconds of an audio or video file, read by the browser from its
+ * header (null when it can't read it, e.g. AIFF in Chrome, or after timeout ms).
+ */
+export function probeDuration(file, timeout = 20000) {
+  if (typeof document === 'undefined' || !file || typeof URL?.createObjectURL !== 'function') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const el = document.createElement(isVideoFile(file) ? 'video' : 'audio');
+    let url = null;
+    let timer = null;
+    const finish = (v) => {
+      if (!url) return;
+      clearTimeout(timer);
+      el.removeAttribute('src');
+      URL.revokeObjectURL(url);
+      url = null;
+      resolve(Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null);
+    };
+    try {
+      url = URL.createObjectURL(file);
+    } catch {
+      resolve(null);
+      return;
+    }
+    timer = setTimeout(() => finish(null), timeout);
+    el.preload = 'metadata';
+    el.muted = true;
+    el.onloadedmetadata = () => finish(el.duration);
+    el.onerror = () => finish(null);
+    el.src = url;
+  });
+}
+
+/**
+ * Length of the song as a player measured it when it loaded it (with the cuts
+ * and moves of the Arrangement), kept for the duration of the setlist. Written
+ * only when it changed by more than half a second. target: mediaTarget.
+ */
+export function saveMediaDuration(db, target, item, seconds) {
+  const d = Math.round(Number(seconds) * 10) / 10;
+  if (!(d > 0) || !item?.id) return Promise.resolve(false);
+  const key = mediaKey(item);
+  if (!key || (item.mediaDurationKey === key && Math.abs((Number(item.mediaDuration) || 0) - d) < 0.5)) return Promise.resolve(false);
+  return updateDoc(mediaDoc(db, target), { mediaDuration: d, mediaDurationKey: key }).then(() => true);
+}
+
+function uploadMediaRaw(storage, target, file, onProgress, { store, device }) {
   const id = newId();
   if (store === 'local') {
     onProgress?.(1);

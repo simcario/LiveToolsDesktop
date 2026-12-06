@@ -147,8 +147,38 @@ export function formatLong(sec) {
   return h ? `${h}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
 }
 
+// Files of a song that set its length: stems and video (see media.js stemsOf/videoOf).
+const lengthFiles = (it) => [...(Array.isArray(it?.stems) ? it.stems : []), ...(it?.video?.path ? [it.video] : [])];
+
+// Which files a measured length (mediaDuration) belongs to: once the files change it is stale.
+export const mediaKey = (it) =>
+  lengthFiles(it)
+    .map((f) => f.id || f.path)
+    .sort()
+    .join('|');
+
+/**
+ * Length in seconds of the sequence or video of a song, or null when unknown:
+ * the length measured by a player when it loaded the song (mediaDuration, with
+ * the cuts and moves of the Arrangement), otherwise the longest file as measured
+ * when it was uploaded. A video item stops at its end point (videoEnd).
+ */
+export function mediaDuration(it) {
+  if (!it || isSeparator(it)) return null;
+  const files = lengthFiles(it);
+  if (!files.length) return null;
+  const measured = Number(it.mediaDuration) > 0 && it.mediaDurationKey === mediaKey(it) ? Number(it.mediaDuration) : 0;
+  let d = measured || Math.max(0, ...files.map((f) => Number(f.duration) || 0));
+  if (!d) return null;
+  if (it.playback === 'video' && Number(it.videoEnd) > 0) d = Math.min(d, Number(it.videoEnd));
+  return d;
+}
+
+// Length of an item in the setlist: its media when known, otherwise the duration written by hand.
+export const itemDuration = (it) => mediaDuration(it) ?? (Number(it?.duration) || 0);
+
 export function totalDuration(items) {
-  return items.reduce((sum, it) => sum + (Number(it.duration) || 0), 0);
+  return items.reduce((sum, it) => sum + itemDuration(it), 0);
 }
 
 // Stats denormalized on the setlist document, shown in the lists.
@@ -209,12 +239,12 @@ export function expectedEnd(setlist, items, now = Date.now()) {
 // Genre breakdown weighted by duration (falls back to song count).
 export function genreBreakdown(items) {
   const songs = items.filter((it) => !isSeparator(it) && (it.genre || '').trim());
-  const byDuration = songs.some((it) => it.duration);
+  const byDuration = songs.some((it) => itemDuration(it));
   const totals = new Map();
   songs.forEach((it) => {
     const g = it.genre.trim();
     const key = g.charAt(0).toUpperCase() + g.slice(1).toLowerCase();
-    totals.set(key, (totals.get(key) || 0) + (byDuration ? Number(it.duration) || 0 : 1));
+    totals.set(key, (totals.get(key) || 0) + (byDuration ? itemDuration(it) : 1));
   });
   const sum = [...totals.values()].reduce((a, b) => a + b, 0);
   if (!sum) return [];

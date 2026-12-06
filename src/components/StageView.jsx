@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { formatDuration, formatEventDate, isSeparator, PLAYBACK_TYPES } from '../shared/setlists.js';
+import { formatDuration, formatEventDate, isSeparator, itemDuration, PLAYBACK_TYPES } from '../shared/setlists.js';
 import { audioApart, compareGroups, groupLabel, isVideoItem, PAD_FADE_MAX, PAD_HOLD_MAX, PAD_LEAD_MAX, padHoldOf, padLeadOf, regionsOf, rehearsalGroup, VIDEO_FADE_MAX, videoFades } from '../shared/media.js';
 import { groupMixKey } from '../lib/usePlayer';
 import { keyLabel } from '../shared/music.js';
@@ -499,7 +499,7 @@ function SetlistRow({ items, numbers, player, selectedId, liveItemId, onSelect, 
                 <span className="st-tile-sub ellipsis">
                   {pct != null
                     ? `Download ${pct}%`
-                    : [bpm && `${bpm} BPM${change.rate !== 1 ? ' *' : ''}`, it.duration && formatDuration(it.duration), it.playback && PLAYBACK_TYPES[it.playback]?.label].filter(Boolean).join(' · ')}
+                    : [bpm && `${bpm} BPM${change.rate !== 1 ? ' *' : ''}`, itemDuration(it) > 0 && formatDuration(itemDuration(it)), it.playback && PLAYBACK_TYPES[it.playback]?.label].filter(Boolean).join(' · ')}
                 </span>
               </button>
               {/* Files not on this computer yet: downloaded when the song is loaded. */}
