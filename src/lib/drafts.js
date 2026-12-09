@@ -60,8 +60,27 @@ export function discardDraft(itemId) {
   commit(rest);
 }
 
+/**
+ * The tracks of a draft carry only their mix (volume, mute, automation…): which
+ * tracks a song has is written at once by the uploads and the media panel, never
+ * through the draft. So a draft made before the sequence was changed (here or on
+ * another device) neither brings the old tracks back nor hides the new ones:
+ * its tracks go over the current list by id, the others are left out.
+ * (2026-12-09: a stale draft saved the old list of "You Are" over the new one.)
+ */
+export function mergeStems(current, drafted) {
+  if (!Array.isArray(drafted) || !Array.isArray(current)) return drafted;
+  const ids = new Set(current.map((s) => s.id));
+  // Same tracks: the draft's list as it is (its order too).
+  if (drafted.length === current.length && drafted.every((s) => ids.has(s.id))) return drafted;
+  const byId = new Map(drafted.map((s) => [s.id, s]));
+  return current.map((s) => (byId.has(s.id) ? { ...s, ...byId.get(s.id) } : s));
+}
+
+const mergedMedia = (item, media) => ('stems' in media && Array.isArray(item?.stems) ? { ...media, stems: mergeStems(item.stems, media.stems) } : media);
+
 /** The item with its draft on top. */
-export const withDraft = (item, d = drafts[item?.id]) => (item && d ? { ...item, ...d.media, ...d.item } : item);
+export const withDraft = (item, d = drafts[item?.id]) => (item && d ? { ...item, ...mergedMedia(item, d.media), ...d.item } : item);
 
 /** Items of the setlist with their drafts and the active scene of the mix on top (lib/scenes.js). */
 export function useDraftItems(items) {
@@ -151,7 +170,8 @@ export async function saveDraft(setlistId, item) {
   if (!d) return { queued: false };
   // All started at once: each is in the local cache as soon as it is called.
   const writes = [];
-  if (Object.keys(d.media).length) writes.push(saveMediaFields(db, mediaTarget(setlistId, item), d.media));
+  // The tracks over the list saved now (not the one of when the draft was made): see mergeStems.
+  if (Object.keys(d.media).length) writes.push(saveMediaFields(db, mediaTarget(setlistId, item), mergedMedia(baseOf(item.id) || item, d.media)));
   if (Object.keys(d.item).length) {
     writes.push(updateDoc(doc(db, 'setlists', setlistId, 'items', item.id), { ...d.item, updatedAt: serverTimestamp() }));
     // updateSong writes every song field: the item as shown carries them all.
