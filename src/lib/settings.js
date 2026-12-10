@@ -72,6 +72,9 @@ export const DEFAULT_SETTINGS = {
   // Telecomando (lib/remoteHost.js): a phone or tablet on the same Wi-Fi drives this computer; code asked to them.
   // On the phone (ui/RemoteView.jsx): the address written by hand and the code of every computer (its id → code).
   remote: { enabled: false, code: '', address: '', codes: {}, last: null },
+  // Monitor in rete (lib/monitors.js): LiveTools Monitor on other computers, by monitor id →
+  // { mode: 'off' | 'prompter' | 'video', latency (ms shown ahead), name and addr last seen }.
+  monitors: { list: {} },
 };
 
 function read(key, fallback) {
@@ -107,6 +110,7 @@ function merge(saved) {
     pedal: pedalOf(saved?.pedal),
     stageNet: { ...DEFAULT_SETTINGS.stageNet, ...(saved?.stageNet || {}) },
     remote: { ...DEFAULT_SETTINGS.remote, ...(saved?.remote || {}) },
+    monitors: { ...DEFAULT_SETTINGS.monitors, ...(saved?.monitors || {}), list: { ...(saved?.monitors?.list || {}) } },
     midi: { ...DEFAULT_SETTINGS.midi, ...(saved?.midi || {}), routes: { ...(saved?.midi?.routes || {}) }, map: { ...(saved?.midi?.map || {}) } },
     zones: {
       left: { ...DEFAULT_SETTINGS.zones.left, ...(saved?.zones?.left || {}) },

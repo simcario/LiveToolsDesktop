@@ -16,6 +16,7 @@ import { usePrompterBroadcast, usePrompterOutput } from './lib/prompter';
 import { isSpeechItem, moveSpeech } from './lib/speech';
 import { pedalAction } from './shared/score.js';
 import { ndiLatency, useNdiOutputs, useNdiPrompter } from './lib/ndi';
+import { useMonitors } from './lib/monitors';
 import { checkForUpdates, useUpdater } from './lib/updater';
 import ArrangementView from './components/ArrangementView';
 import Browser from './components/Browser';
@@ -281,6 +282,8 @@ function Workspace({ user }) {
 
   useNdiOutputs(settings);
   useNdiPrompter(prompterSource, settings.ndi.prompter.enabled, ndiLatency(settings, 'prompter'));
+  // Monitor in rete: LiveTools Monitor on other computers shows the Gobbo or the Video (in place of NDI).
+  useMonitors({ settings, update, player, prompter: prompterSource, setlist, items, notify });
   usePrompterBroadcast({ setlist, loadedItem: player.loadedItem, settings, enabled: settings.driveStage && canDrive, user, notify });
 
   // Audio interface (re)opened when the choice changes.

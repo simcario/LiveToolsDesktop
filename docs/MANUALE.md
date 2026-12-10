@@ -42,7 +42,7 @@ Con più computer o la band in rete: chi guida preme **Guida**, gli altri **Segu
 | regolare i volumi delle tracce | Dettaglio › **Mixer**, o **F3** in una finestra |
 | mutare uno strumento (tutte le sue tracce) | nome del gruppo nel mixer del Palco, barra *Rehearsal* del Dettaglio, o **M** delle tracce nell'Arrangement |
 | raddoppiare il click (ottavi) | **Maiusc+C** o pulsante **×2** |
-| proiettare il video / il testo per i cantanti | **F4** (video), **F6** (gobbo); anche in rete via NDI |
+| proiettare il video / il testo per i cantanti | **F4** (video), **F6** (gobbo); anche in rete via NDI o su un altro computer con LiveTools Monitor |
 | leggere lo spartito e girare pagina col pedale | vista **Spartito** (Tab) |
 | comandare play, brani, loop e volumi da una pedaliera MIDI | **Ctrl+M** (MIDI learn): clicca il controllo e premi il pedale |
 | cambiare i suoni delle tastiere a ogni brano | scheda **MIDI** del brano e **Ctrl+,** › **MIDI** |
@@ -1369,6 +1369,43 @@ Il video viene decodificato con i codec di Windows (MP4/H.264 e gli altri format
 
 <small>NDI® is a registered trademark of Vizrt NDI AB.</small>
 
+### Monitor in rete: LiveTools Monitor
+
+Al posto di NDI, il gobbo o il video possono andare su un altro computer collegato a uno schermo (la TV dei
+cantanti, il proiettore, un monitor da palco) con **LiveTools Monitor**, un programma a parte da installare su
+quel computer. Non serve nessun runtime NDI né un programma che riceve.
+
+1. Installa LiveTools Monitor sul computer collegato allo schermo e avvialo: si apre a schermo intero e mostra
+   il suo nome, l'indirizzo e *In attesa di LiveTools sulla rete*. Il nome si cambia dal monitor stesso
+   (**F10** o clic destro › *Nome*), come il nome di una sorgente NDI.
+2. Su questo computer apri **Impostazioni › Monitor in rete**: i monitor sulla stessa rete compaiono da soli
+   dopo pochi secondi. Per ognuno scegli cosa mostra: **Gobbo**, **Video** o **Spento**. *Identifica* fa
+   comparire il nome sul suo schermo, per capire qual è.
+3. Da quel momento il monitor segue il brano nel player, a tempo con l'audio, anche con le finestre di uscita
+   chiuse. Puoi usarne quanti vuoi, anche due con il gobbo e uno con il video.
+
+Il video non viaggia come flusso di immagini: il monitor **copia sul proprio disco i video della scaletta** (e
+l'immagine della scaletta) appena questo computer li ha, e li suona da lì, a qualità piena. Nelle Impostazioni
+vedi quanti sono già pronti (*video copiati 3 di 5*); un video non ancora copiato parte direttamente da questo
+computer. Fai partire la copia prima del concerto: basta aprire la scaletta con i monitor accesi.
+
+**Compensa ritardo**, per ogni monitor: se la TV o il proiettore mostrano l'immagine in ritardo sulla musica,
+alza il cursore (0–500 ms) finché video e cambi di slide non sono a tempo.
+
+**Pedale o telecomando sul monitor**: al computer del monitor si può collegare un pedale Bluetooth o un
+telecomando per presentazioni (quelli per PowerPoint, anche con chiavetta USB). Nelle impostazioni del monitor
+(*Pedale o telecomando*) scegli il dispositivo e, se serve, insegna i tasti con *Impara*: **Avanti**,
+**Indietro** e **Schermo nero** (di serie Pag ↓ / Pag ↑ e frecce, “.” o B per lo schermo nero). Le pressioni
+arrivano a questo computer e spostano le slide di un **Intervento** come Pag ↓/↑ (vedi *8. Gobbo › Intervento*);
+dopo l'ultima slide passano all'elemento successivo. Nei brani il gobbo segue il tempo della musica e il pedale non
+lo sposta. Le Impostazioni di qui mostrano il pedale del monitor e se è collegato.
+
+Un monitor è usato da un solo LiveTools alla volta: se un altro computer lo sta usando, qui compare *Usato da …* e
+il collegamento riprende da solo quando l'altro lo lascia. Se un monitor non compare (reti separate, router che
+blocca la ricerca), scrivi in *Aggiungi per indirizzo* l'indirizzo mostrato sul suo schermo. L'installer di
+LiveTools Monitor apre già il firewall di Windows; su questo computer, la prima volta, Windows può chiedere di
+consentire LiveTools: rispondi *Consenti*.
+
 ---
 
 ## 11. Problemi frequenti
@@ -1382,6 +1419,8 @@ Il video viene decodificato con i codec di Windows (MP4/H.264 e gli altri format
 | File AIFF non suonano sul web | normale: Chrome non legge l'AIFF, usa il desktop |
 | L'aggiornamento non compare | Impostazioni › Aggiornamenti › *Cerca aggiornamenti* (serve la rete) |
 | La sorgente NDI non compare | Impostazioni › Uscite NDI: controlla che non segnali il runtime mancante; il computer che riceve dev'essere sulla stessa rete (e il firewall non deve bloccare LiveTools) |
+| Il monitor in rete resta *In attesa di LiveTools* | Impostazioni › Monitor in rete: il monitor dev'essere su *Gobbo* o *Video*. Se non compare nell'elenco, i due computer non sono sulla stessa rete o il router blocca la ricerca: scrivi l'indirizzo del monitor in *Aggiungi per indirizzo* e consenti LiveTools nel firewall |
+| Il video sul monitor in rete parte in ritardo | lascia finire la copia dei video (*video copiati … di …*) prima del concerto; poi regola *Compensa ritardo* di quel monitor |
 | *Impossibile creare l'uscita NDI* | sullo stesso computer c'è già una sorgente con quel nome, di solito un'altra copia di LiveTools aperta (anche nell'area di notifica): chiudila o cambia il nome. L'uscita riprova da sola ogni 3 secondi |
 | Le tastiere non cambiano suono | Ctrl+, › MIDI: scegli l'uscita (o *Aggiorna* dopo averla collegata), lascia attivo il cambio automatico e prova con *Invia ora*; controlla il canale nella scheda MIDI del brano. Se un altro programma usa l'interfaccia, chiudilo |
 | Senza internet la band non segue il brano | Tutti sulla stessa rete Wi-Fi e sulla stessa scaletta; Ctrl+, › Rete locale deve dire *Guidi la band* su chi guida. Se chi segue resta su *Cerco chi guida…*, scrivi a mano l'indirizzo mostrato da chi guida e controlla che Windows consenta LiveTools sulle reti private |

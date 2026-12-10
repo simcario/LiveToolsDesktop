@@ -2606,6 +2606,19 @@ textarea.se-fill {
   align-items: center;
   gap: 8px;
 }
+/* Monitor in rete: one block per monitor found. */
+.pref-monitor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.pref-monitor .pref-midi-name {
+  flex: 1;
+}
 .pref-row .input {
   flex: 1;
   height: 30px;

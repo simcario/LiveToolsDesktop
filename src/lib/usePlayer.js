@@ -15,6 +15,7 @@ import { driveStage } from './data';
 import { db } from './firebase';
 import { editDraft } from './drafts';
 import { setNdiStill, setNdiVideoSource } from './ndi';
+import { setMonitorVideo } from './monitors';
 import { liveCueLocal, liveCuePlan, makeLiveCues } from './cueTrack';
 import { ensureFile, missingFiles, requestPeaks } from './mediaCache';
 import { clickVoice, getMix, setMix } from './settings';
@@ -953,10 +954,16 @@ export function usePlayer({ user, setlist, items, settings, canDrive, canEdit, n
     shownVideo.current = video ? { ...video, itemId: ctx.current.loaded?.itemId } : null;
     // A video item still playing when the next song took over: its picture fades out by itself.
     const p = prev && lastPos.current?.[prev.itemId];
+    // The monitors in the network (lib/monitors.js) have their own copies of the files: storage paths.
+    const forMonitors = { path: video?.path || null, offset: video?.offset || 0, fades: video?.fades || null, song: video ? song : null, still: screen?.path || null };
     if (prev?.fades && p && engineStatus().playing && prev.src !== video?.src) {
       const at = p.position + (Date.now() - p.at) / 1000;
       emit('video-source', { ...payload, tail: { src: prev.src, offset: prev.offset || 0, fades: prev.fades, at, since: Date.now() } });
-    } else emit('video-source', payload);
+      setMonitorVideo({ ...forMonitors, tail: { path: prev.path, offset: prev.offset || 0, fades: prev.fades, at, since: Date.now() } });
+    } else {
+      emit('video-source', payload);
+      setMonitorVideo(forMonitors);
+    }
     setNdiVideoSource(video);
     const un = listen('video-hello', () => emit('video-source', payload));
     return () => {

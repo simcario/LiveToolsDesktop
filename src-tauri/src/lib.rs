@@ -6,6 +6,7 @@ mod audio;
 mod bluetooth;
 mod media;
 mod midi;
+mod monitors;
 mod ndi;
 mod oauth;
 mod remote;
@@ -282,6 +283,11 @@ pub fn run() {
             remote::remote_scan,
             remote::remote_connect,
             remote::remote_send,
+            monitors::monitor_scan,
+            monitors::monitor_assign,
+            monitors::monitor_publish,
+            monitors::monitor_identify,
+            monitors::monitor_media,
             audio_devices,
             audio_watch,
             open_audio_device,

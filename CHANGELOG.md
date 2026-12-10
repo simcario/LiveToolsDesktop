@@ -5,6 +5,14 @@ versioni [SemVer](https://semver.org/lang/it/). Procedura di rilascio: [docs/REL
 
 ## [Non rilasciato]
 
+## [0.1.36] — 2026-12-10
+
+### Monitor in rete (LiveTools Monitor)
+- Nuovo programma `monitor/` (LiveTools Monitor) da installare sui computer collegati agli schermi: mostra il gobbo o il video di LiveTools in alternativa a NDI. Il nome si dà dal monitor; beacon UDP 47325, TCP 47326.
+- `src-tauri/src/monitors.rs`: `monitor_scan` (beacon), `monitor_assign` (un collegamento TCP per monitor usato, modo `prompter`/`video` e ritardo), `monitor_publish` (parti `prompter`, `video`, `transport`, `media`), `monitor_identify`, `monitor_media` (server HTTP 47327 con Range, solo i file della scaletta). Un monitor occupato da un altro LiveTools risponde `busy`.
+- `lib/monitors.js` (`useMonitors` in App.jsx): trasporto (`livePosition` + `Date.now()`, al cambio e ogni secondo in play), gobbo, video con i path di storage (`setMonitorVideo` da `usePlayer`), video e immagine della scaletta da copiare. Il pedale del monitor manda `slide {dir | blank: 'toggle'}` come il telecomando (solo Interventi). Avvisi in barra di stato quando un monitor usato si collega o si scollega.
+- Impostazioni › **Monitor in rete**: monitor trovati con Gobbo/Video/Spento, *Compensa ritardo*, *Identifica*, stato della copia dei video e del pedale; *Aggiungi per indirizzo*. `settings.monitors.list`.
+
 ## [0.1.35] — 2026-12-10
 
 ### Intervento / presentazione

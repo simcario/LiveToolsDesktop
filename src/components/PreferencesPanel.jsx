@@ -9,6 +9,7 @@ import { CLICK_KINDS, CLICK_SOUNDS, DEFAULT_KIND, DEFAULT_SETTINGS, clickKind } 
 import { checkForUpdates, installUpdate, useUpdater } from '../lib/updater';
 import { pedalDevice, useBluetoothDevices } from '../lib/pedal';
 import { NDI_MAX_LATENCY, defaultNdiName, ndiLatency, useNdiStatus } from '../lib/ndi';
+import { MONITOR_MAX_LATENCY, MONITOR_MODES, identifyMonitor, monitorLatency, useMonitorNet, useMonitorScan } from '../lib/monitors';
 import { CALIB_COUNT, cancelNdiCalibration, startNdiCalibration, useNdiCalibration } from '../lib/ndiCalib';
 import { midiOutputs, midiTargeted } from '../lib/midi';
 import { instrumentsOf, ROUTE_OFF } from '../shared/midi-patch.js';
@@ -46,6 +47,7 @@ const SECTIONS = [
   { id: 'pedal', label: 'Pedale & spartito', icon: 'file-text' },
   { id: 'midi', label: 'MIDI', icon: 'music' },
   { id: 'net', label: 'Rete locale', icon: 'radio' },
+  { id: 'monitors', label: 'Monitor in rete', icon: 'monitor' },
   { id: 'ndi', label: 'Uscite NDI', icon: 'radio' },
   { id: 'updates', label: 'Aggiornamenti', icon: 'download' },
 ];
@@ -275,6 +277,28 @@ const SETTINGS = [
       'chiede il codice che vedi qui, così nessun altro sulla stessa rete può comandarlo.',
     keywords: 'telecomando remoto remote telefono smartphone tablet comando a distanza codice',
     Control: NetRemote,
+  },
+  {
+    id: 'monitors.list',
+    section: 'monitors',
+    category: 'Monitor',
+    title: 'Monitor trovati',
+    description:
+      'Installa LiveTools Monitor sui computer collegati agli schermi (TV, proiettore, monitor dei cantanti) e dagli un nome: ' +
+      'compaiono qui da soli se sono sulla stessa rete. Per ognuno scegli cosa mostra, Gobbo o Video, a tempo con l’audio come le ' +
+      'finestre di uscita, in alternativa a NDI. I video della scaletta vengono copiati sul monitor prima che servano.',
+    keywords: 'monitor schermo tv proiettore rete gobbo video ndi alternativa cantanti livetools monitor',
+    Control: MonitorList,
+  },
+  {
+    id: 'monitors.address',
+    section: 'monitors',
+    category: 'Monitor',
+    title: 'Aggiungi per indirizzo',
+    description:
+      'Se un monitor non compare (reti separate, router che blocca la ricerca), scrivi l’indirizzo che il monitor mostra nella sua schermata di attesa.',
+    keywords: 'indirizzo ip manuale monitor router',
+    Control: MonitorAddress,
   },
   {
     id: 'ndi.video',
@@ -956,6 +980,122 @@ function NetAddress({ settings, update, onBusy, items, onSendMidi, onClose, ...i
       {net.beacons.length > 0 && (
         <span className="hint">In rete: {net.beacons.map((b) => `${b.name} (${b.title || 'scaletta'}) ${b.addr}`).join(' · ')}</span>
       )}
+    </PrefItem>
+  );
+}
+
+// ---------- Monitor in rete ----------
+
+const setMonitor = (update, id, patch) =>
+  update((s) => ({ monitors: { ...s.monitors, list: { ...s.monitors.list, [id]: { mode: 'off', latency: 0, name: '', addr: '', ...(s.monitors.list[id] || {}), ...patch } } } }));
+
+function MonitorList({ settings, update, onBusy, items, onSendMidi, onClose, ...item }) {
+  useMonitorScan(true);
+  const { beacons, links, scanError } = useMonitorNet();
+  const saved = settings.monitors.list;
+  // The ones heard now, then the ones in use that are not heard (switched off, other network).
+  const rows = beacons.map((b) => ({ id: b.id, name: b.name, addr: b.addr, beacon: b }));
+  Object.entries(saved).forEach(([id, m]) => {
+    if (!rows.some((r) => r.id === id) && m.mode !== 'off') rows.push({ id, name: m.name || m.addr, addr: m.addr, beacon: null });
+  });
+  return (
+    <PrefItem {...item} modified={Object.values(saved).some((m) => m.mode !== 'off')}>
+      {scanError && <p className="pref-error">{scanError}</p>}
+      {!rows.length && <span className="hint">Nessun monitor sulla rete. Avvia LiveTools Monitor sull’altro computer: compare qui in pochi secondi.</span>}
+      {rows.map((r) => (
+        <MonitorRow key={r.id} row={r} saved={saved[r.id]} link={links.find((l) => l.id === r.id)} update={update} />
+      ))}
+      {rows.length > 0 && <span className="hint">La prima volta Windows chiede di consentire LiveTools (e LiveTools Monitor) sulle reti private: rispondi Consenti.</span>}
+    </PrefItem>
+  );
+}
+
+function MonitorRow({ row, saved, link, update }) {
+  const mode = saved?.mode || 'off';
+  const latency = monitorLatency(saved);
+  const [error, setError] = useState(null);
+  const set = (patch) => setMonitor(update, row.id, { name: row.name, addr: row.addr, ...patch });
+  const other = row.beacon?.controller && !row.beacon.mine;
+  let state;
+  if (mode === 'off') state = other ? `Usato da ${row.beacon.controller}` : row.beacon ? 'Libero' : 'Non trovato';
+  else if (link?.connected) {
+    const f = link.files;
+    state = f?.total ? (f.ready < f.total ? `Collegato · video copiati ${f.ready} di ${f.total}` : `Collegato · ${f.total === 1 ? '1 file pronto' : `${f.total} file pronti`}`) : 'Collegato';
+  } else state = row.beacon ? 'Collegamento…' : 'Non trovato in rete';
+  const pedal = link?.connected && link.pedal?.name ? `Pedale: ${link.pedal.name}${link.pedal.connected === false ? ' (non collegato)' : ''}` : null;
+  return (
+    <div className="pref-monitor">
+      <div className="pref-row">
+        <Icon name="monitor" size={14} />
+        <b className="pref-midi-name">{row.name || 'Monitor'}</b>
+        <span className="pref-value mono">{row.addr}</span>
+        <select className="select pref-select" value={mode} onChange={(e) => set({ mode: e.target.value })} aria-label={`Cosa mostra ${row.name}`}>
+          {MONITOR_MODES.map(([k, label]) => (
+            <option key={k} value={k}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <button
+          className="btn btn-sm"
+          disabled={!row.addr}
+          title="Mostra il nome sullo schermo del monitor per qualche secondo"
+          onClick={() => identifyMonitor(row.addr).then(() => setError(null)).catch((e) => setError(String(e)))}
+        >
+          Identifica
+        </button>
+      </div>
+      <span className="hint">
+        {state}
+        {pedal && ` · ${pedal}`}
+        {other && mode !== 'off' && ` · prima lo usava ${row.beacon.controller}`}
+      </span>
+      {mode !== 'off' && (
+        <div className="pref-row" title="Quanto arriva in ritardo l’immagine sullo schermo (TV, proiettore): il monitor la mostra in anticipo di questo tempo. Doppio clic: 0">
+          <span className="hint">Compensa ritardo</span>
+          <input
+            className="slider pref-slider"
+            type="range"
+            min={0}
+            max={MONITOR_MAX_LATENCY}
+            step={10}
+            value={latency}
+            aria-label="Compensazione del ritardo del monitor in millisecondi"
+            onChange={(e) => set({ latency: Number(e.target.value) })}
+            onDoubleClick={() => set({ latency: 0 })}
+          />
+          <span className="pref-value mono">{latency ? `${latency} ms` : 'No'}</span>
+        </div>
+      )}
+      {(error || (mode !== 'off' && !link?.connected && link?.error)) && <p className="pref-error">{error || link.error}</p>}
+    </div>
+  );
+}
+
+function MonitorAddress({ settings, update, onBusy, items, onSendMidi, onClose, ...item }) {
+  const [draft, setDraft] = useState('');
+  const add = () => {
+    const addr = draft.trim();
+    if (!addr) return;
+    setMonitor(update, `addr:${addr}`, { name: addr, addr, mode: 'prompter' });
+    setDraft('');
+  };
+  return (
+    <PrefItem {...item}>
+      <div className="pref-row">
+        <input
+          className="input"
+          value={draft}
+          placeholder="Per esempio 192.168.1.30"
+          spellCheck={false}
+          aria-label="Indirizzo del monitor"
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && add()}
+        />
+        <button className="btn btn-sm" onClick={add} disabled={!draft.trim()}>
+          Aggiungi
+        </button>
+      </div>
     </PrefItem>
   );
 }
