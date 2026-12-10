@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import {
   BREAK_KINDS,
   CLICK_MODES,
@@ -10,6 +10,7 @@ import {
   formatDuration,
   formatLong,
   isSeparator,
+  isSpeechItem,
   itemDraft,
   itemFromDraft,
   parseDuration,
@@ -21,6 +22,13 @@ import {
   totalDuration,
   itemDuration,
   mediaDuration,
+  INSERT_END,
+  INSERT_TOP,
+  insertChoices,
+  insertIndex,
+  insertNumber,
+  insertOrders,
+  validInsert,
 } from '../shared/setlists.js';
 import { chartLyricBlocks, KEYS, lyricBlocksText, plainLyricBlocks, transposeKey } from '../shared/music.js';
 import { deleteItemMedia, deletionNote, mediaPaths, mediaTarget, stemsOf, videoOf } from '../shared/media.js';
@@ -96,7 +104,7 @@ function Cell({ column, value, canEdit, onSet }) {
 }
 
 // ---------- Quick entry (same as the web app) ----------
-function QuickEntry({ nextNumber, endTime, library, onAddSong, onAddFromLibrary, onAddBreak }) {
+function QuickEntry({ nextNumber, endTime, library, insertAt, insertOptions, onInsertAt, onAddSong, onAddFromLibrary, onAddBreak }) {
   const [d, setD] = useState(EMPTY_ENTRY);
   const titleRef = useRef(null);
   const set = (k) => (e) => setD((x) => ({ ...x, [k]: e.target.value }));
@@ -123,6 +131,11 @@ function QuickEntry({ nextNumber, endTime, library, onAddSong, onAddFromLibrary,
   };
   const addBreak = (kind) => {
     onAddBreak(kind, d.title.trim(), parseDuration(d.duration));
+    setD(EMPTY_ENTRY);
+  };
+  // Intervento / presentazione: only the gobbo, its slides moved by hand on stage.
+  const addSpeech = () => {
+    onAddSong({ title: d.title.trim() || 'Intervento', playback: 'speech', key: null, bpm: null, duration: parseDuration(d.duration) });
     setD(EMPTY_ENTRY);
   };
 
@@ -162,7 +175,22 @@ function QuickEntry({ nextNumber, endTime, library, onAddSong, onAddFromLibrary,
       <button className="btn btn-sm btn-primary" disabled={!d.title.trim()}>
         <Icon name="plus" size={13} /> Brano
       </button>
+      <select
+        className="select se-insert"
+        value={insertAt}
+        onChange={(e) => onInsertAt(e.target.value)}
+        title="Dove vanno i nuovi elementi. Dopo un inserimento il punto segue l'elemento appena aggiunto, così più brani di fila restano in ordine. Anche col clic destro su una riga: Inserisci sopra / sotto"
+      >
+        {insertOptions.map((o) => (
+          <option key={o.value || 'end'} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
       <span className="t-sep" style={{ height: 18 }} />
+      <button type="button" className="btn btn-sm btn-ghost" onClick={addSpeech} title="Intervento / presentazione: un elemento con solo il gobbo, le slide si avanzano a mano (Pag ↑/↓, telecomando, pedale). Il testo scritto a sinistra diventa il titolo">
+        <Icon name="lyrics" size={13} /> Intervento
+      </button>
       <button type="button" className="btn btn-sm btn-ghost" onClick={() => addBreak('pause')} title="Il testo e la durata scritti a sinistra vanno nel blocco">
         <Icon name="coffee" size={13} /> Pausa
       </button>
@@ -443,6 +471,12 @@ function LyricsFields({ d, set, setDraft, onOpenPrompter }) {
   };
   return (
     <div className="se-form se-fill">
+      {isSpeechItem(d) && (
+        <p className="small" style={{ margin: 0 }}>
+          <b>Intervento:</b> ogni paragrafo (separato da una riga vuota) è una slide, avanzata a mano sul Palco con Pag ↑/↓, il pedale o il
+          telecomando. Le slide si possono anche rifinire nel Gobbo.
+        </p>
+      )}
       <p className="small muted" style={{ margin: 0 }}>
         Il testo da cui il Gobbo ricava le slide. Separa i blocchi con una riga vuota; una riga tra parentesi quadre
         (<span className="mono">[Ritornello]</span>) dà il nome al blocco. Vuoto: si usa il testo degli accordi.
@@ -770,6 +804,7 @@ export default function SetlistEditor({ user, setlist, items, itemDocs, numbers,
   const [historyOpen, setHistoryOpen] = useState(false);
   const [editId, setEditId] = useState(selectedId);
   const [drag, setDrag] = useState(null); // { from, before }
+  const [insertState, setInsertAt] = useState(INSERT_END); // where the quick entry adds: see insertIndex
   const listRef = useRef(null);
   const deleting = useRef(new Set()); // no late save of a song being deleted
   const setlistId = setlist.id;
@@ -791,6 +826,8 @@ export default function SetlistEditor({ user, setlist, items, itemDocs, numbers,
   }, [canEdit, items, setlist.stats, setlistId]);
 
   const editing = items.find((it) => it.id === editId) || null;
+  const insertAt = validInsert(items, insertState);
+  const insertAtIndex = insertIndex(items, insertAt);
   const songs = items.filter((it) => !isSeparator(it));
   const columns = setlist.columns || [];
   const tableCols = columns.filter((c) => c.visible && c.type !== 'note');
@@ -821,13 +858,14 @@ export default function SetlistEditor({ user, setlist, items, itemDocs, numbers,
   const createItem = (data, type) =>
     safely(async () => {
       // A new song counts in the library: within the plan's limit (Free: 10).
-      const newSong = type === 'song' && !data.songId && canCreateSongs;
+      const newSong = type === 'song' && !data.songId && canCreateSongs && !isSpeechItem(data);
       const limit = newSong ? await songLimitError(user, setlist) : null;
       if (limit) {
         notify(limit, true);
         return;
       }
-      const order = items.reduce((m, i) => Math.max(m, i.order ?? 0), -1) + 1;
+      const at = insertAtIndex;
+      const { first, updates } = insertOrders(items, at, 1);
       track(type === 'separator' ? `Aggiunto il blocco “${data.title}”` : `Aggiunto “${data.title}”`);
       // A new song also goes to the library ("Brani"), where its media live.
       let songId = data.songId || null;
@@ -836,17 +874,24 @@ export default function SetlistEditor({ user, setlist, items, itemDocs, numbers,
         song.done.catch((e) => console.warn('Brano non salvato nella libreria', e));
         songId = song.id;
       }
-      await addDoc(collection(db, 'setlists', setlistId, 'items'), {
+      // At the insert point: the items after it move down by one.
+      const ref = doc(collection(db, 'setlists', setlistId, 'items'));
+      const b = writeBatch(db);
+      b.set(ref, {
         ...data,
         ...(songId && { songId }),
         type,
-        order,
+        order: first,
         values: {},
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      updates.forEach(([id, order]) => b.update(itemRef(id), { order }));
+      // The next one goes right after this one (at the end it stays at the end).
+      if (insertAt !== INSERT_END) setInsertAt(ref.id);
+      await b.commit();
       touch();
-      notify(`Aggiunto “${data.title}”`);
+      notify(at < items.length ? `Aggiunto “${data.title}” in posizione #${at + 1}` : `Aggiunto “${data.title}”`);
     });
 
   const addBreak = (kind, title, duration) =>
@@ -955,7 +1000,13 @@ export default function SetlistEditor({ user, setlist, items, itemDocs, numbers,
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Right click on a row: edit, move, gobbo, delete.
+  // Insert point from a row (right click): the quick entry takes the focus.
+  const insertNear = (i, below) => {
+    setInsertAt(below ? items[i].id : i > 0 ? items[i - 1].id : INSERT_TOP);
+    requestAnimationFrame(() => document.querySelector('.se-quick input')?.focus());
+  };
+
+  // Right click on a row: edit, move, gobbo, insert, delete.
   const rowMenu = (e, it, i) => {
     const sep = isSeparator(it);
     openContextMenu(
@@ -969,6 +1020,9 @@ export default function SetlistEditor({ user, setlist, items, itemDocs, numbers,
         canEdit && { label: 'Sposta in cima', disabled: i === 0, onSelect: () => reorder(i, 0) },
         canEdit && { label: 'Sposta in fondo', disabled: i === items.length - 1, onSelect: () => reorder(i, items.length - 1) },
         '-',
+        canEdit && { label: 'Inserisci sopra…', icon: 'plus', onSelect: () => insertNear(i, false) },
+        canEdit && { label: 'Inserisci sotto…', icon: 'plus', onSelect: () => insertNear(i, true) },
+        '-',
         canEdit && { label: 'Elimina dalla scaletta', icon: 'trash', danger: true, onSelect: () => removeItem(it) },
       ],
       { title: sep ? it.title : `${numbers[it.id]} · ${it.title}` },
@@ -977,6 +1031,11 @@ export default function SetlistEditor({ user, setlist, items, itemDocs, numbers,
 
   const grid = { gridTemplateColumns: `52px minmax(180px, 1fr) 64px 84px 56px ${tableCols.map(() => 'minmax(70px, 120px)').join(' ')} ${canEdit ? '28px' : ''}` };
   const dropClass = (i) => {
+    // Where the quick entry adds (not at the end): the same line as a drop.
+    if (!drag && canEdit && insertAt !== INSERT_END) {
+      if (insertAtIndex === i) return 'drop-before';
+      return insertAtIndex === items.length && i === items.length - 1 ? 'drop-after' : '';
+    }
     if (!drag || drag.before === drag.from || drag.before === drag.from + 1) return '';
     if (drag.before === i) return 'drop-before';
     return drag.before === items.length && i === items.length - 1 ? 'drop-after' : '';
@@ -1110,9 +1169,12 @@ export default function SetlistEditor({ user, setlist, items, itemDocs, numbers,
           </div>
           {canEdit && (
             <QuickEntry
-              nextNumber={songs.length + 1}
+              nextNumber={insertNumber(items, insertAtIndex)}
               endTime={endTime}
               library={library}
+              insertAt={insertAt}
+              insertOptions={insertChoices(items, (it) => numbers[it.id])}
+              onInsertAt={setInsertAt}
               onAddSong={(d) => createItem(d, 'song')}
               onAddFromLibrary={(song) => createItem(itemFromSong(song), 'song')}
               onAddBreak={addBreak}

@@ -2187,6 +2187,9 @@ select.select:disabled {
 .se-quick .input.grow {
   min-width: 180px;
 }
+.se-quick .se-insert {
+  max-width: 190px;
+}
 .input.se-short {
   width: 64px;
 }

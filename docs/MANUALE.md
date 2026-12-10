@@ -231,7 +231,7 @@ Spazio e Invio non fanno partire la musica.
 | **Mixer › canale** | *Volume a 0 dB*, *Pan al centro*, Muto, Solo, lettura (R) e scrittura (W) dell'automazione, *Sezione canale (gain, EQ)…*, *Salva il brano* |
 | **Browser › brano** | *Carica nel player*, *Carica e suona*, apri il brano in Palco, Arrangement, Gobbo, Spartito o nella pagina Scaletta, *Scarica i file* |
 | **Browser › scaletta** | Apri, apri nel Palco, modifica la scaletta, *Scarica tutta la scaletta* |
-| **Pagina Scaletta › riga** | Modifica, *Apri nel Gobbo*, Sposta su / giù / in cima / in fondo, *Elimina dalla scaletta* |
+| **Pagina Scaletta › riga** | Modifica, *Apri nel Gobbo*, Sposta su / giù / in cima / in fondo, *Inserisci sopra… / sotto…*, *Elimina dalla scaletta* |
 
 Il clic destro su una barra di comandi apre come prima la personalizzazione della barra. Nei campi di testo resta il
 menu di Windows (copia, incolla).
@@ -246,6 +246,13 @@ Nella pagina **Scaletta**:
 
 - scrivi il titolo in fondo all'elenco e premi Invio per aggiungere un brano; aggiungi blocchi *pausa*,
   *discorso*, *separatore*;
+- **Intervento** (dalla prossima versione) aggiunge un intervento o una presentazione: un elemento con solo il
+  gobbo, da guidare a mano sul palco (vedi *8. Gobbo › Intervento / presentazione*). Il blocco *discorso* invece
+  segna solo il tempo in scaletta;
+- **Dove** (dalla prossima versione), accanto al tipo di esecuzione, sceglie dove vanno i nuovi elementi: *In fondo*,
+  *In cima* o *Dopo* un brano o blocco dell'elenco; una linea colorata nell'elenco mostra il punto. Dopo ogni
+  aggiunta il punto segue l'elemento appena inserito, così più brani di fila restano in ordine. Lo stesso dal clic
+  destro su una riga: *Inserisci sopra…* / *Inserisci sotto…*;
 - riordina trascinando la maniglia; elimina con la ×;
 - a destra l'**ispettore** del brano selezionato: schede *Brano*, *Palco*, *Spartito*, *Testo gobbo*,
   *Sequenze & Video*, *MIDI*, *Colonne*. Salva con **Ctrl+S** (salva anche da solo quando cambi brano o
@@ -835,6 +842,10 @@ saltare alle **sezioni**, **Loop 1×**, **Loop ∞**, *Annulla salto* e **Fade**
 **Mixer** del computer (dalla prossima versione), su una schermata a parte: tutte le tracce del brano come nel Mixer dell'Arrangement (volume, pan, destinazione, gruppo Rehearsal, M, S, R/W, gain ed EQ toccando il nome), modifiche nella bozza del brano come qui, con **Salva** nella colonna a sinistra; scegliere la vista del computer (Palco, Arrangement, Gobbo, Spartito).
 Il telecomando mostra il brano caricato, il tempo che scorre, la battuta e le sezioni colorate.
 
+Con un **Intervento** caricato (dalla prossima versione) il telecomando mostra in alto la sezione **Intervento**: il
+testo della slide sul gobbo, quella dopo, due pulsanti grandi **Indietro** / **Avanti**, **Vuota** e l'elenco delle
+slide da toccare. Ai bordi i pulsanti si fermano: per cambiare elemento usa i tasti del brano precedente e successivo.
+
 In **Rete locale** vedi i telecomandi collegati e il loro ritardo; quando uno si collega o si scollega compare un
 avviso in basso. Chi prova con un codice sbagliato non comanda niente (e compare un avviso). **Cambia codice**
 scollega tutti: dovranno scrivere quello nuovo. La musica suona sempre dal computer, il telefono manda solo i comandi.
@@ -1163,6 +1174,33 @@ slide successiva in piccolo e un anticipo regolabile. Lo stesso gobbo può andar
 
 Con **Guida** attivo il gobbo arriva anche a telefoni e tablet: nell'app web, pulsante **Gobbo** della
 scaletta.
+
+### Intervento / presentazione (dalla prossima versione)
+
+Per un saluto, una presentazione, una lettura: un elemento di scaletta con **solo il gobbo**, senza audio e senza
+tempi registrati. Chi è in regia fa avanzare le slide quando serve.
+
+1. **Crealo** — nella pagina **Scaletta** scrivi il titolo in fondo all'elenco e premi **Intervento** (oppure scegli
+   il tipo *Intervento* nella scheda *Brano*). Non finisce nella libreria dei brani: appartiene a quella scaletta.
+2. **Scrivi il testo** — scheda **Testo gobbo**: ogni paragrafo, separato da una riga vuota, è una slide. Se vuoi
+   dividerle in altro modo, dare un nome o aggiungere indicazioni e colori, apri la vista **Gobbo** e premi *Genera
+   dal testo* (*Blocchi interi*), poi modificale come quelle di un brano.
+3. **Sul palco** — carica l'intervento come un brano. Al posto della forma d'onda il Palco mostra la slide sul gobbo,
+   quella dopo e tutta la sequenza: tocca una slide per mostrarla, **Vuota** spegne il gobbo senza perdere il punto.
+   Per andare avanti e indietro:
+   - **Pag ↓ / Pag ↑** sulla tastiera del computer di regia (con un intervento caricato servono alle slide, non al
+     cambio brano);
+   - un **pedale o telecomando Bluetooth** (i tasti impostati in *Impostazioni › Pedale & spartito*);
+   - le frecce grandi ‹ › del Palco o della vista Gobbo;
+   - il **Telecomando** di LiveTools Mobile, che mostra la sezione *Intervento* (vedi *4.6*).
+
+   Dopo l'ultima slide, Pag ↓ (o il pedale) carica l'elemento successivo; prima della prima, Pag ↑ torna al
+   precedente: si attraversa la serata con un tasto solo.
+
+Le slide arrivano ovunque arrivi il gobbo: finestra *Uscita gobbo*, NDI, Leggio di telefoni e tablet, app web.
+Play non fa suonare nulla, nemmeno il click: fa partire solo il tempo, utile per vedere quanto dura
+l'intervento. Dall'app web chi guida può avanzare le slide dal pulsante **Gobbo** della scaletta (frecce, Pag ↓,
+spazio).
 
 ---
 

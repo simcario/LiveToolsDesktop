@@ -13,6 +13,8 @@ import { toggleZone, useSettings } from './lib/settings';
 import { hideSplash } from './lib/splash';
 import { usePlayer } from './lib/usePlayer';
 import { usePrompterBroadcast, usePrompterOutput } from './lib/prompter';
+import { isSpeechItem, moveSpeech } from './lib/speech';
+import { pedalAction } from './shared/score.js';
 import { ndiLatency, useNdiOutputs, useNdiPrompter } from './lib/ndi';
 import { checkForUpdates, useUpdater } from './lib/updater';
 import ArrangementView from './components/ArrangementView';
@@ -401,6 +403,17 @@ function Workspace({ user }) {
       // Editing page: only play/stop, the arrows move the selection in the list.
       if (page === 'songs') return;
       if (page === 'setlist' && e.key !== ' ') return;
+      // Intervento in the player: Pag ↑/↓ and the keys of the pedal move its slides; before the
+      // first and after the last one they change song, as they do without an Intervento.
+      const speech = isSpeechItem(player.loadedItem) ? player.loadedItem : null;
+      const speechKey = speech && (e.key === 'PageDown' ? 'next' : e.key === 'PageUp' ? 'prev' : pedalAction(e, settings.pedal));
+      if (speechKey) {
+        e.preventDefault();
+        if (e.repeat) return; // a key held down does not run through the talk
+        const dir = speechKey === 'next' ? 1 : -1;
+        if (!moveSpeech(speech, dir)) player.step(dir);
+        return;
+      }
       const idx = songs.findIndex((s) => s.id === selected?.id);
       switch (e.key) {
         case ' ':
@@ -445,7 +458,7 @@ function Workspace({ user }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [player, songs, selected, settings.view, settings.click, settingsOpen, prefsOpen, helpOpen, preflightOpen, update, page, stage]);
+  }, [player, songs, selected, settings.view, settings.click, settings.pedal, settingsOpen, prefsOpen, helpOpen, preflightOpen, update, page, stage]);
 
   const frame = zoneFrame(settings.zones);
 

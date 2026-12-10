@@ -5,6 +5,22 @@ versioni [SemVer](https://semver.org/lang/it/). Procedura di rilascio: [docs/REL
 
 ## [Non rilasciato]
 
+## [0.1.35] — 2026-12-10
+
+### Intervento / presentazione
+- Nuovo tipo di esecuzione `speech` (`PLAYBACK_TYPES.speech` *Intervento*, `isSpeechItem` in `setlists.js` condiviso): elemento con solo il gobbo. Pulsante **Intervento** nella riga rapida della Scaletta; non va nella libreria Brani. Il blocco *Discorso* resta un separatore di solo tempo.
+- Slide: `speechPrompter(item)` (`prompter.js` condiviso) = slide del Gobbo, oppure un paragrafo del *Testo gobbo* per slide (id `p1`, `p2`…); `speechCues` = un cue per passo della sequenza.
+- `lib/speech.js`: passo a mano dell'Intervento nel player (`moveSpeech`, `setSpeechStep`, `toggleSpeechBlank`, `resetSpeech` quando entra nel player). `usePrompterOutput` mette `manual`/`step` nella sorgente del gobbo: `outputCueIndex` li usa (finestra gobbo, NDI), `prompterShare` li passa a rete locale e telecomando, `usePrompterBroadcast` pubblica la slide su internet.
+- Tasti: con un Intervento caricato **Pag ↓/↑** e i tasti del pedale (`pedalAction`) muovono le slide; dopo l'ultima e prima della prima cambiano elemento (`player.step`). Tasto tenuto premuto ignorato.
+- Palco: `components/SpeechStage.jsx` al posto di forma d'onda e mixer (slide, successiva, ‹ ›, Vuota, sequenza). Vista Gobbo in modalità Intervento: niente registrazione, cambi e timeline; sequenza, slide e tasti 1–9/0 mostrano la slide.
+- Motore: un Intervento non ha click (tutto muto) né count-in; Play fa solo scorrere il tempo.
+- Telecomando: `song.speech`, `speech` sugli elementi dell'elenco, comando `slide {dir | step | blank}`.
+
+### Inserimento nel punto scelto
+- Riga rapida della Scaletta: menu **Dove** (*In fondo* / *In cima* / *Dopo …*); il nuovo elemento entra lì e gli `order` successivi scalano nello stesso batch. Dopo un inserimento il punto segue l'elemento appena aggiunto (se non è *In fondo*). Linea `drop-before/after` sul punto, numero della riga rapida = posizione reale.
+- Clic destro su una riga: *Inserisci sopra… / sotto…* (sposta il punto e mette il cursore sul titolo).
+- Helper condivisi col web in `setlists.js`: `INSERT_END`, `INSERT_TOP`, `insertIndex`, `validInsert`, `insertOrders`, `insertChoices`, `insertNumber`.
+
 ## [0.1.33] — 2026-12-06
 
 ### Durata della scaletta dai file

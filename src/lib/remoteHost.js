@@ -4,7 +4,8 @@
 // transport, the output windows) and sends the commands that a click would give.
 import { useEffect, useMemo, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { isSeparator } from '../shared/setlists.js';
+import { isSeparator, isSpeechItem } from '../shared/setlists.js';
+import { moveSpeech, setSpeechStep, toggleSpeechBlank } from './speech';
 import { compareGroups, groupLabel, rehearsalGroup } from '../shared/media.js';
 import { engine, engineStatus, subscribeStatus } from './engine';
 import { getMix, useMix } from './settings';
@@ -92,7 +93,9 @@ export function useRemoteHost({ settings, update, chooseSetlist, mixer, setlist,
   const list = useMemo(() => {
     let n = 0;
     return items.map((i) =>
-      isSeparator(i) ? { id: i.id, sep: true, title: i.title || '' } : { id: i.id, n: ++n, title: i.title || 'Senza titolo', artist: i.artist || '', key: i.key || '', bpm: i.bpm || null },
+      isSeparator(i)
+        ? { id: i.id, sep: true, title: i.title || '' }
+        : { id: i.id, n: ++n, title: i.title || 'Senza titolo', artist: i.artist || '', key: i.key || '', bpm: i.bpm || null, ...(isSpeechItem(i) && { speech: true }) },
     );
   }, [items]);
 
@@ -117,6 +120,8 @@ export function useRemoteHost({ settings, update, chooseSetlist, mixer, setlist,
     if (!hosting) return;
     publish('song', {
       loadedId: loaded?.itemId || null,
+      // Intervento: the remote shows its slides (part "prompter", manual) in place of the sections.
+      speech: isSpeechItem(song),
       title: song?.title || '',
       artist: song?.artist || '',
       key: song?.key || '',
@@ -350,6 +355,17 @@ export function useRemoteHost({ settings, update, chooseSetlist, mixer, setlist,
           case 'meters':
             metersUntil.current = a.on === false ? 0 : performance.now() + 4000;
             break;
+          case 'slide': {
+            // Intervento in the player: dir ±1 (past the ends it changes song, as Pag ↑/↓), step, or blank.
+            const it = p.loadedItem;
+            if (!isSpeechItem(it)) break;
+            if (a.blank != null) toggleSpeechBlank(it, !!a.blank);
+            else if (Number.isInteger(a.step)) setSpeechStep(it, a.step);
+            else if (a.dir === 1 || a.dir === -1) {
+              if (!moveSpeech(it, a.dir) && a.edge) p.step(a.dir);
+            }
+            break;
+          }
           case 'groupSolo':
             if (a.group) p.setGroup(a.group, { solo: !!a.on });
             break;

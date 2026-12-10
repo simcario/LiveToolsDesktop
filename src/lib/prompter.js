@@ -20,6 +20,7 @@ import {
   slidesAtCue,
 } from '../shared/prompter.js';
 import { db } from './firebase';
+import { isSpeechItem, speechOutput, useSpeechState } from './speech';
 import { draftOf, editDraft } from './drafts';
 import { useEngineStatus } from './engine';
 
@@ -152,9 +153,10 @@ function useLoadedPrompter(loadedItem) {
 
 export function usePrompterOutput(loadedItem, settings) {
   const data = useLoadedPrompter(loadedItem);
-  const payload = loadedItem
-    ? { itemId: loadedItem.id, title: loadedItem.title, lead: settings.prompterLead, showNext: settings.prompterNext, ...normalizePrompter(data) }
-    : null;
+  const speech = useSpeechState(loadedItem?.id);
+  // An Intervento: slides (or paragraphs of its text) moved by hand, see lib/speech.js.
+  const slides = isSpeechItem(loadedItem) ? speechOutput({ ...loadedItem, prompter: data }, speech) : normalizePrompter(data);
+  const payload = loadedItem ? { itemId: loadedItem.id, title: loadedItem.title, lead: settings.prompterLead, showNext: settings.prompterNext, ...slides } : null;
   const json = JSON.stringify(payload);
   const source = useMemo(() => JSON.parse(json), [json]);
   useEffect(() => {
@@ -173,10 +175,15 @@ export function usePrompterOutput(loadedItem, settings) {
 // the setlist (live.prompter), a little early for the network; the web app
 // shows it in sync. Only slide changes are written, not the position.
 export function usePrompterBroadcast({ setlist, loadedItem, settings, enabled, user, notify }) {
-  const data = normalizePrompter(useLoadedPrompter(loadedItem));
+  const saved = useLoadedPrompter(loadedItem);
+  const speech = useSpeechState(loadedItem?.id);
+  const manual = isSpeechItem(loadedItem) ? speechOutput({ ...loadedItem, prompter: saved }, speech) : null;
+  const data = manual || normalizePrompter(saved);
   const itemId = loadedItem?.id;
   const lead = (settings.prompterLead || 0) + NETWORK_LEAD;
-  const index = useEngineStatus((st) => (enabled && st.songId && st.songId === itemId ? cueIndexAt(data.cues, st.position + lead) : -1));
+  const timed = useEngineStatus((st) => (enabled && !manual && st.songId && st.songId === itemId ? cueIndexAt(data.cues, st.position + lead) : -1));
+  // An Intervento: the step moved by hand.
+  const index = manual ? (enabled ? manual.step : -1) : timed;
   const { slide, next } = slidesAtCue(data.cues, index);
   const setlistId = setlist?.id;
   const active = enabled && !!setlistId && !!itemId && data.slides.length > 0;

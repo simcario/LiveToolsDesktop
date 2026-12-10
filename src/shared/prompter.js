@@ -102,6 +102,33 @@ export function normalizePrompter(p) {
   };
 }
 
+// ---------- Intervento / presentazione (item.playback === 'speech') ----------
+// No audio and no timed changes: whoever leads moves the slides by hand, in the
+// planned order. Without slides made in the Gobbo, every paragraph of the text
+// ("Testo gobbo", separated by an empty line) is a slide.
+
+/** The slides of an Intervento: { slides, order, cues: [] } with order never empty when there are slides. */
+export function speechPrompter(item) {
+  const p = normalizePrompter(item?.prompter);
+  if (p.slides.length) return { ...p, order: p.order.length ? p.order : p.slides.map((s) => s.id), cues: [] };
+  const slides = String(item?.lyrics || '')
+    .split(/\n[ \t]*\n/)
+    .map((t) => t.replace(/^\s+|\s+$/g, ''))
+    .filter(Boolean)
+    .map((text, i) => ({ id: `p${i + 1}`, label: '', text }));
+  return { slides, order: slides.map((s) => s.id), cues: [] };
+}
+
+/** The order of an Intervento as cues, one a second: the slide at step i is cue i. */
+export const speechCues = (order) => order.map((slide, t) => ({ t, slide }));
+
+/** Slide on screen and the next one at step `step` of the order (-1 = blank). */
+export function speechSlidesAt(order, step) {
+  const slide = step >= 0 && step < order.length ? order[step] : null;
+  const next = order.slice(Math.max(0, step + 1)).find((id) => id !== slide) ?? null;
+  return { slide, next };
+}
+
 export const slideName = (slides, id) => {
   const i = slides.findIndex((s) => s.id === id);
   if (i < 0) return 'Vuota';

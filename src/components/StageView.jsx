@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { formatDuration, formatEventDate, isSeparator, itemDuration, PLAYBACK_TYPES } from '../shared/setlists.js';
+import { formatDuration, formatEventDate, isSeparator, isSpeechItem, itemDuration, PLAYBACK_TYPES } from '../shared/setlists.js';
+import SpeechStage from './SpeechStage';
 import { audioApart, compareGroups, groupLabel, isVideoItem, PAD_FADE_MAX, PAD_HOLD_MAX, PAD_LEAD_MAX, padHoldOf, padLeadOf, regionsOf, rehearsalGroup, VIDEO_FADE_MAX, videoFades } from '../shared/media.js';
 import { groupMixKey } from '../lib/usePlayer';
 import { keyLabel } from '../shared/music.js';
@@ -424,7 +425,7 @@ function SetlistRow({ items, numbers, player, selectedId, liveItemId, onSelect, 
           ? { label: playing ? 'Stop' : 'Play', icon: playing ? 'stop' : 'play', keys: 'Spazio', onSelect: () => player.toggle(it) }
           : { label: 'Carica e suona', icon: 'play', onSelect: () => player.launch(it), disabled: playing },
         '-',
-        canEdit && { label: video ? 'Dissolvenze e pad…' : 'Tonalità e tempo…', icon: 'sliders', onSelect: () => setMenu({ kind: 'change', id: it.id, anchor }) },
+        canEdit && !isSpeechItem(it) && { label: video ? 'Dissolvenze e pad…' : 'Tonalità e tempo…', icon: 'sliders', onSelect: () => setMenu({ kind: 'change', id: it.id, anchor }) },
         canEdit && !video && change.changed && { label: 'Torna a tonalità e tempo originali', icon: 'undo', onSelect: () => write(it.id, { transpose: null, tempoBpm: null }) },
         canEdit && after && { label: `Transizione verso “${after.title}”…`, icon: TRANSITION_ICON[transitionOf(it, settings)] || 'link', onSelect: () => setMenu({ kind: 'transition', id: it.id, anchor }) },
         '-',
@@ -492,6 +493,7 @@ function SetlistRow({ items, numbers, player, selectedId, liveItemId, onSelect, 
                 <span className="st-tile-top">
                   <span className="st-tile-num">{numbers[it.id]}</span>
                   {isVideoItem(it) && <Icon name="video" size={13} />}
+                  {isSpeechItem(it) && <Icon name="lyrics" size={13} />}
                   {key && <b className={`st-tile-key ${change.semitones ? 'is-changed' : ''}`}>{keyLabel(key)}</b>}
                   {it.id === liveItemId && <span className="tag tag-live">LIVE</span>}
                 </span>
@@ -513,7 +515,7 @@ function SetlistRow({ items, numbers, player, selectedId, liveItemId, onSelect, 
                   <span style={{ width: `${pct}%` }} />
                 </span>
               )}
-              {canEdit && (
+              {canEdit && !isSpeechItem(it) && (
                 <button
                   className="st-tile-more"
                   onClick={(e) =>
@@ -1366,6 +1368,8 @@ export default function StageView({
   // A reading panel only when one is really given: `{a && <X/>}{b && <Y/>}` is an array of false, truthy.
   const reading = [].concat(children ?? []).some(Boolean);
   const loaded = player.loaded;
+  // An Intervento in the player: its slides take the place of waveform and mixer.
+  const speech = !reading && isSpeechItem(player.loadedItem) ? player.loadedItem : null;
   const item = player.loadedItem || selected;
   const jump = useJump();
   const sec = useSections({
@@ -1547,7 +1551,7 @@ export default function StageView({
 
   return (
     <div
-      className={`stage ${editing ? 'is-editing' : ''} ${reading ? 'is-reading' : ''}`}
+      className={`stage ${editing ? 'is-editing' : ''} ${reading || speech ? 'is-reading' : ''}`}
       // A touch must not leave the focus on a button: Space and Enter belong to the transport.
       onMouseDown={(e) => {
         if (e.target.closest('button')) e.preventDefault();
@@ -1557,6 +1561,8 @@ export default function StageView({
       <SetlistRow items={items} numbers={numbers} player={player} selectedId={selected?.id} liveItemId={liveItemId} onSelect={onSelect} settings={settings} setlistId={setlistId} canEdit={canEdit} notify={notify} />
       {reading ? (
         <section className="st-reading">{children}</section>
+      ) : speech ? (
+        <SpeechStage item={speech} player={player} />
       ) : (
         <>
           <section className="st-wave">

@@ -7,7 +7,8 @@ import { convertFileSrc } from '@tauri-apps/api/core';
 import { audioFades, clickMixOf, clickMuteSpans, clickVolumeOf, cueTrackOf, fadeStop, isVideoItem, padHoldOf, padLeadOf, playedAutomation, mediaTarget, regionsOf, rehearsalGroup, saveMediaDuration, stemsOf, VIDEO_AUDIO_ID, videoAudioStem, videoFades, videoOf } from '../shared/media.js';
 import { tempoSections } from '../shared/tempoMap.js';
 import { clearStageMute, setStageMute, trackMuted, writeMix } from './songMix';
-import { isSeparator } from '../shared/setlists.js';
+import { isSeparator, isSpeechItem } from '../shared/setlists.js';
+import { resetSpeech } from './speech';
 import { eqOf, inputOf } from '../shared/eq.js';
 import { dbToGain, engine, engineStatus, onSongEnded, onStretchProgress, subscribeStatus } from './engine';
 import { driveStage } from './data';
@@ -112,7 +113,8 @@ function songSpec(item, tracks, settings) {
     // The tempo typed in the Arrangement (grid.bpm) keeps its decimals.
     bpm: num(item.grid?.bpm) || num(item.bpm),
     timeSig: item.timeSig || null,
-    countInBars: countInOf(settings),
+    // Intervento: no sound at all, play only runs the clock (a timer of the talk, it never ends by itself).
+    countInBars: isSpeechItem(item) ? 0 : countInOf(settings),
     sections: sectionSpecs(item),
     clickMute: clickMuteOf(item),
     clickAuto: clickVolumeSpec(item),
@@ -120,7 +122,8 @@ function songSpec(item, tracks, settings) {
 }
 
 // Spans where the click of the song is silent, for the engine (to the end = far away).
-const clickMuteOf = (item) => clickMuteSpans(item).map((s) => [s.from, Number.isFinite(s.to) ? s.to : 1e9]);
+// An Intervento never clicks.
+const clickMuteOf = (item) => (isSpeechItem(item) ? [[-1e4, 1e9]] : clickMuteSpans(item).map((s) => [s.from, Number.isFinite(s.to) ? s.to : 1e9]));
 // Volume automation of the click, for the engine: [second, dB].
 const clickVolumeSpec = (item) => clickVolumeOf(item).map((p) => [p.t, p.db]);
 
@@ -282,6 +285,8 @@ export function usePlayer({ user, setlist, items, settings, canDrive, canEdit, n
     (item, prepared) => {
       const { state, missing } = prepared;
       const { settings: st, setlist: sl, canDrive: drive, user: u } = ctx.current;
+      // An Intervento starts from its first slide when it comes into the player (not when it is only reloaded).
+      if (isSpeechItem(item) && ctx.current.loaded?.itemId !== item.id) resetSpeech(item.id);
       setSolos({});
       setLoaded(state);
       if (state.sync.error) notify(`Griglia non allineata: ${state.sync.error}`, true);

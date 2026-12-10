@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { newId } from '../shared/setlists.js';
+import { isSpeechItem, newId } from '../shared/setlists.js';
+import { moveSpeech, setSpeechStep, speechOutput, toggleSpeechBlank, useSpeechState } from '../lib/speech';
 import { hasOwnLyrics } from '../shared/music.js';
 import { animateWhilePlaying, engineStatus, livePosition, useEngineStatus } from '../lib/engine';
 import { db } from '../lib/firebase';
@@ -395,7 +396,12 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
     [data.cues, takeCues, takeFrom, now],
   );
   const lead = settings.prompterLead || 0;
-  const current = useEngineStatus((s) => (s.songId === item?.id ? cueIndexAt(cues, s.position + lead) : -1));
+  // Intervento: no clock, no recording; its step is moved by hand (lib/speech.js).
+  const speech = isSpeechItem(item);
+  const speechSt = useSpeechState(item?.id);
+  const manual = speech ? speechOutput({ ...item, prompter: data }, speechSt) : null;
+  const timed = useEngineStatus((s) => (!speech && s.songId === item?.id ? cueIndexAt(cues, s.position + lead) : -1));
+  const current = manual ? (isLoaded ? manual.step : -1) : timed;
   // The list of the recorded changes keeps the one on screen in sight while the song plays.
   const cueList = useRef(null);
   useEffect(() => {
@@ -444,6 +450,13 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
 
   const tap = useCallback(
     (slideId, seqIndex) => {
+      // Intervento: shows that slide (who leads the stage may, also without editing).
+      if (speech) {
+        if (!isLoaded) return;
+        if (slideId === null) toggleSpeechBlank(item, true);
+        else setSpeechStep(item, seqIndex ?? manual.order.indexOf(slideId));
+        return;
+      }
       if (!canEdit || !isLoaded) return;
       const cue = { t: Math.round(livePosition() * 1000) / 1000, slide: slideId };
       if (take.current) {
@@ -458,7 +471,7 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
         return i >= 0 ? i + 1 : p;
       });
     },
-    [canEdit, isLoaded, change, order],
+    [canEdit, isLoaded, change, order, speech, item, manual],
   );
 
   const next = useCallback(() => {
@@ -467,19 +480,23 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
 
   // Keys: 1–9 slide, 0 blank, Invio/↓ next in sequence (while recording), R arm, Ctrl+Z undo.
   const keys = useRef();
-  keys.current = { slides, armed, tap, next, undo, canEdit, isLoaded };
+  const canEditRef = useRef(canEdit);
+  canEditRef.current = canEdit;
+  keys.current = { slides: manual ? manual.slides : slides, armed, tap, next, undo, canEdit: canEdit || (speech && isLoaded), isLoaded, speech };
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.('input, select, textarea')) return;
       const k = keys.current;
       if (!k.canEdit) return;
       let handled = true;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') k.undo();
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        if (!k.speech || canEditRef.current) k.undo();
+      }
       else if (e.ctrlKey || e.metaKey || e.altKey) handled = false;
       else if (e.key === '0') k.tap(null);
       else if (/^[1-9]$/.test(e.key) && k.slides[Number(e.key) - 1]) k.tap(k.slides[Number(e.key) - 1].id);
       else if (k.armed && (e.key === 'Enter' || e.key === 'ArrowDown')) k.next();
-      else if ((e.key === 'r' || e.key === 'R') && k.isLoaded) setArmed((a) => !a);
+      else if ((e.key === 'r' || e.key === 'R') && k.isLoaded && !k.speech) setArmed((a) => !a);
       else handled = false;
       if (handled) {
         e.preventDefault();
@@ -572,10 +589,13 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
     );
   }
 
-  const shown = current >= 0 ? cues[current] : null;
-  const currentSlide = shown && slides.find((s) => s.id === shown.slide);
-  const nextCue = cues.slice(current + 1).find((c) => c.slide);
-  const nextSlide = nextCue && slides.find((s) => s.id === nextCue.slide);
+  const shownCues = manual ? manual.cues : cues;
+  const shownSlides = manual ? manual.slides : slides;
+  const shown = current >= 0 ? shownCues[current] : null;
+  const currentSlide = shown && shownSlides.find((s) => s.id === shown.slide);
+  const nextCue = shownCues.slice(current + 1).find((c) => c.slide);
+  const nextSlide = nextCue && shownSlides.find((s) => s.id === nextCue.slide);
+  const seqOrder = manual ? manual.order : order;
   const uses = Object.fromEntries(slides.map((s) => [s.id, data.cues.filter((c) => c.slide === s.id).length]));
   // Directions already used in this song (beyond the ready-made ones), offered on every slide.
   const knownTags = slides.flatMap((s) => slideTags(s)).filter((t, i, all) => all.findIndex((x) => x.label.toLowerCase() === t.label.toLowerCase()) === i);
@@ -587,7 +607,7 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
         <ToolGroup id="song" label="Brano" grow>
           <strong className="ellipsis">{item.title}</strong>
           <span className="small muted">
-            {slides.length} slide · {data.cues.length} cambi
+            {speech ? `Intervento · ${shownSlides.length} slide${slides.length ? '' : ' dai paragrafi'}` : `${slides.length} slide · ${data.cues.length} cambi`}
           </span>
           {!canEdit && <span className="tag">Sola lettura</span>}
         </ToolGroup>
@@ -619,7 +639,21 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
             </button>
           </ToolGroup>
         )}
-        {canEdit && (
+        {speech && isLoaded && (
+          <ToolGroup id="speech" label="Intervento" locked>
+            <button className="btn btn-sm btn-icon" onClick={() => moveSpeech(item, -1)} title="Slide precedente (Pag ↑)">
+              <Icon name="chevron-left" size={14} />
+            </button>
+            <span className="small mono">{manual.step < 0 ? '—' : `${manual.step + 1} / ${manual.order.length}`}</span>
+            <button className="btn btn-sm btn-icon" onClick={() => moveSpeech(item, 1)} title="Slide successiva (Pag ↓)">
+              <Icon name="chevron-right" size={14} />
+            </button>
+            <button className={`btn btn-sm ${speechSt.blank ? 'is-on' : ''}`} onClick={() => toggleSpeechBlank(item)} title="Svuota il gobbo senza perdere il punto (0)">
+              Vuota
+            </button>
+          </ToolGroup>
+        )}
+        {canEdit && !speech && (
           <ToolGroup id="record" label="Registrazione">
             <button
               className={`btn btn-sm pr-rec ${armed ? 'is-armed' : ''} ${recording ? 'is-recording' : ''}`}
@@ -632,18 +666,20 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
           </ToolGroup>
         )}
         <ToolGroup id="output" label="Uscita">
-          <select
-            className="select"
-            value={lead}
-            onChange={(e) => update({ prompterLead: Number(e.target.value) })}
-            title="Anticipo: le slide compaiono prima del cambio registrato"
-          >
-            {LEADS.map((v) => (
-              <option key={v} value={v}>
-                Anticipo {v ? `${v * 1000} ms` : 'nessuno'}
-              </option>
-            ))}
-          </select>
+          {!speech && (
+            <select
+              className="select"
+              value={lead}
+              onChange={(e) => update({ prompterLead: Number(e.target.value) })}
+              title="Anticipo: le slide compaiono prima del cambio registrato"
+            >
+              {LEADS.map((v) => (
+                <option key={v} value={v}>
+                  Anticipo {v ? `${v * 1000} ms` : 'nessuno'}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             className={`btn btn-sm ${settings.prompterNext ? 'is-on' : ''}`}
             onClick={() => update({ prompterNext: !settings.prompterNext })}
@@ -675,7 +711,11 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
           <div className="pr-slides">
             {!slides.length && (
               <p className="pr-note">
-                {lyrics
+                {speech
+                  ? shownSlides.length
+                    ? `Intervento: ogni paragrafo del testo è già una slide (${shownSlides.length}). Per dividerle o rinominarle premi “Genera dal testo” (Blocchi interi) e modificale qui.`
+                    : 'Intervento: scrivi il testo a sinistra; ogni paragrafo, separato da una riga vuota, è una slide.'
+                  : lyrics
                   ? 'Scegli quante righe per slide e premi “Genera dal testo”, oppure crea le slide selezionando il testo a sinistra.'
                   : 'Nessuna slide. Scrivi il testo del brano nella pagina Scaletta (scheda “Testo gobbo”) o nell’app web, oppure crea le slide qui.'}
               </p>
@@ -714,22 +754,23 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
             Sequenza
             <span className="grow" />
             {armed && <span className="small muted" style={{ textTransform: 'none', letterSpacing: 0 }}>Invio / ↓ = avanti</span>}
+            {speech && <span className="small muted" style={{ textTransform: 'none', letterSpacing: 0 }}>Pag ↑ / Pag ↓ = slide</span>}
           </div>
           <div className="pr-seq">
-            {order.map((id, i) => (
+            {seqOrder.map((id, i) => (
               <button
                 key={`${id}-${i}`}
-                className={`pr-chip ${recording && i === seqPos ? 'is-next' : ''}`}
-                style={{ '--slide-color': slideColor(slides, id) }}
+                className={`pr-chip ${(recording && i === seqPos) || (speech && i === current) ? 'is-next' : ''}`}
+                style={{ '--slide-color': slideColor(shownSlides, id) }}
                 onClick={() => tap(id, i)}
-                disabled={!canEdit || !isLoaded}
+                disabled={speech ? !isLoaded : !canEdit || !isLoaded}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   if (canEdit) change((d) => ({ ...d, order: d.order.filter((_, k) => k !== i) }));
                 }}
-                title="Clic: cambio a questa slide · clic destro: togli dalla sequenza"
+                title={speech ? 'Clic: mostra questa slide · clic destro: togli dalla sequenza' : 'Clic: cambio a questa slide · clic destro: togli dalla sequenza'}
               >
-                {slideName(slides, id)}
+                {slideName(shownSlides, id)}
               </button>
             ))}
             {canEdit && slides.length > 0 && (
@@ -751,7 +792,7 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
 
           <div className="panel-head">Slide (tasti 1–9, 0 = vuota)</div>
           <div className="pr-pad">
-            <button className="pr-tile is-blank" onClick={() => tap(null)} disabled={!canEdit || !isLoaded}>
+            <button className="pr-tile is-blank" onClick={() => tap(null)} disabled={speech ? !isLoaded : !canEdit || !isLoaded}>
               <span className="pr-badge">0</span> Vuota
             </button>
             {slides.map((s, i) => (
@@ -760,7 +801,7 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
                 className={`pr-tile ${currentSlide?.id === s.id ? 'is-on' : ''}`}
                 style={{ '--slide-color': slideColor(slides, s.id) }}
                 onClick={() => tap(s.id)}
-                disabled={!canEdit || !isLoaded}
+                disabled={speech ? !isLoaded : !canEdit || !isLoaded}
                 title={s.text}
               >
                 <span className="pr-badge">{i < 9 ? i + 1 : '·'}</span>
@@ -769,65 +810,77 @@ export default function PrompterView({ item, setlistId, player, canEdit, setting
             ))}
           </div>
 
-          <div className="panel-head">
-            Cambi registrati
-            <span className="grow" />
-            {canEdit && data.cues.length > 0 && !recording && (
-              <button className="btn btn-ghost btn-sm" onClick={clearCues}>
-                Svuota
-              </button>
-            )}
-          </div>
-          <div className="pr-cues" ref={cueList}>
-            {!cues.length && (
-              <p className="pr-note">
-                Carica il brano, premi <b>Registra</b> e poi play: durante la riproduzione clicca le slide (o usa i tasti) nel
-                momento in cui devono cambiare.
-              </p>
-            )}
-            {cues.map((c, i) => (
-              <div key={i} className={`pr-cue ${i === current ? 'is-on' : ''}`} style={{ '--slide-color': slideColor(slides, c.slide) || 'var(--faint)' }}>
-                <button className="pr-cue-time mono" onClick={() => player.locate(Math.max(c.t - 2, -10))} title="Vai a 2 s prima del cambio">
-                  {fmt(c.t)}
-                </button>
-                {canEdit && !recording ? (
-                  <>
-                    <button className="toggle" onClick={() => editCue(i, { t: Math.round((c.t - 0.05) * 1000) / 1000 })} title="−50 ms">
-                      −
-                    </button>
-                    <button className="toggle" onClick={() => editCue(i, { t: Math.round((c.t + 0.05) * 1000) / 1000 })} title="+50 ms">
-                      +
-                    </button>
-                    <select className="select-xs grow" value={c.slide || ''} onChange={(e) => editCue(i, { slide: e.target.value || null })}>
-                      <option value="">Vuota</option>
-                      {slides.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {slideName(slides, s.id)}
-                        </option>
-                      ))}
-                    </select>
-                    <button className="toggle" onClick={() => deleteCue(i)} title="Elimina il cambio">
-                      <Icon name="x" size={11} />
-                    </button>
-                  </>
-                ) : (
-                  <span className="grow ellipsis">{slideName(slides, c.slide)}</span>
+          {!speech && (
+            <>
+              <div className="panel-head">
+                Cambi registrati
+                <span className="grow" />
+                {canEdit && data.cues.length > 0 && !recording && (
+                  <button className="btn btn-ghost btn-sm" onClick={clearCues}>
+                    Svuota
+                  </button>
                 )}
               </div>
-            ))}
-          </div>
+              <div className="pr-cues" ref={cueList}>
+                {!cues.length && (
+                  <p className="pr-note">
+                    Carica il brano, premi <b>Registra</b> e poi play: durante la riproduzione clicca le slide (o usa i tasti) nel
+                    momento in cui devono cambiare.
+                  </p>
+                )}
+                {cues.map((c, i) => (
+                  <div key={i} className={`pr-cue ${i === current ? 'is-on' : ''}`} style={{ '--slide-color': slideColor(slides, c.slide) || 'var(--faint)' }}>
+                    <button className="pr-cue-time mono" onClick={() => player.locate(Math.max(c.t - 2, -10))} title="Vai a 2 s prima del cambio">
+                      {fmt(c.t)}
+                    </button>
+                    {canEdit && !recording ? (
+                      <>
+                        <button className="toggle" onClick={() => editCue(i, { t: Math.round((c.t - 0.05) * 1000) / 1000 })} title="−50 ms">
+                          −
+                        </button>
+                        <button className="toggle" onClick={() => editCue(i, { t: Math.round((c.t + 0.05) * 1000) / 1000 })} title="+50 ms">
+                          +
+                        </button>
+                        <select className="select-xs grow" value={c.slide || ''} onChange={(e) => editCue(i, { slide: e.target.value || null })}>
+                          <option value="">Vuota</option>
+                          {slides.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {slideName(slides, s.id)}
+                            </option>
+                          ))}
+                        </select>
+                        <button className="toggle" onClick={() => deleteCue(i)} title="Elimina il cambio">
+                          <Icon name="x" size={11} />
+                        </button>
+                      </>
+                    ) : (
+                      <span className="grow ellipsis">{slideName(slides, c.slide)}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {speech && (
+            <p className="pr-note">
+              Intervento: le slide non seguono un tempo. Caricalo nel player e avanzale con Pag ↑ / Pag ↓, il pedale, i pulsanti qui sopra, il
+              Palco o il Telecomando del telefono.
+            </p>
+          )}
         </div>
       </div>
 
-      <CueTimeline
-        cues={cues}
-        slides={slides}
-        tempo={isLoaded ? player.loaded.tempo : null}
-        duration={isLoaded ? player.loaded.duration : item.duration}
-        editable={canEdit && !recording}
-        onLocate={(t) => isLoaded && player.locate(t)}
-        onMoveCue={(i, t) => editCue(i, { t: Math.round(t * 1000) / 1000 })}
-      />
+      {!speech && (
+        <CueTimeline
+          cues={cues}
+          slides={slides}
+          tempo={isLoaded ? player.loaded.tempo : null}
+          duration={isLoaded ? player.loaded.duration : item.duration}
+          editable={canEdit && !recording}
+          onLocate={(t) => isLoaded && player.locate(t)}
+          onMoveCue={(i, t) => editCue(i, { t: Math.round(t * 1000) / 1000 })}
+        />
+      )}
     </div>
   );
 }

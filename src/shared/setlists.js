@@ -106,7 +106,11 @@ export const PLAYBACK_TYPES = {
   backing: { label: 'Solo base', hint: 'Base semplice o click' },
   live: { label: 'Live puro', hint: 'Nessun playback: metronomo e patch MIDI' },
   video: { label: 'Video', hint: 'Solo un video (es. video d’ingresso): si sente il suono del video, poi parte il brano dopo' },
+  speech: { label: 'Intervento', hint: 'Intervento / presentazione: solo il gobbo, le slide si avanzano a mano (Pag ↑/↓, telecomando, pedale)' },
 };
+
+// Intervento / presentazione: an item with only the gobbo, its slides moved by hand (see prompter.js speechPrompter).
+export const isSpeechItem = (it) => it?.playback === 'speech';
 
 export const BREAK_KINDS = {
   section: { label: 'Separatore', icon: 'minus' },
@@ -336,3 +340,47 @@ export function draftUnchanged(d, item) {
   const stored = itemFromDraft(itemDraft(item), item);
   return JSON.stringify(next) === JSON.stringify(stored);
 }
+
+// ---------- Where new items go ----------
+// The insert point of the quick entry: '' = at the end, '^' = at the top, or the
+// id of the item the new ones follow.
+export const INSERT_END = '';
+export const INSERT_TOP = '^';
+
+/** Index in `items` where new items are inserted. */
+export function insertIndex(items, at) {
+  if (at === INSERT_TOP) return 0;
+  const i = at ? items.findIndex((it) => it.id === at) : -1;
+  return i < 0 ? items.length : i + 1;
+}
+
+/** The insert point still valid in `items` (an item deleted meanwhile → at the end). */
+export const validInsert = (items, at) => (at === INSERT_TOP || items.some((it) => it.id === at) ? at : INSERT_END);
+
+/**
+ * Inserts `count` new items at `index`: the order of each new one (first + k)
+ * and the order updates of the items after them, as [id, order].
+ */
+export function insertOrders(items, index, count) {
+  const updates = [];
+  items.forEach((it, i) => {
+    const order = i < index ? i : i + count;
+    if (it.order !== order) updates.push([it.id, order]);
+  });
+  return { first: index, updates };
+}
+
+/** Choices of the insert menu; `numberOf(item, i)` gives the song number. */
+export function insertChoices(items, numberOf) {
+  return [
+    { value: INSERT_END, label: 'In fondo' },
+    { value: INSERT_TOP, label: 'In cima' },
+    ...items.map((it, i) => ({
+      value: it.id,
+      label: isSeparator(it) ? `Dopo “${it.title}”` : `Dopo ${String(numberOf(it, i)).padStart(2, '0')} · ${it.title}`,
+    })),
+  ];
+}
+
+/** Number shown on the quick entry: the songs before the insert point + 1. */
+export const insertNumber = (items, index) => items.slice(0, index).filter((it) => !isSeparator(it)).length + 1;
