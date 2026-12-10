@@ -246,10 +246,10 @@ Nella pagina **Scaletta**:
 
 - scrivi il titolo in fondo all'elenco e premi Invio per aggiungere un brano; aggiungi blocchi *pausa*,
   *discorso*, *separatore*;
-- **Intervento** (dalla prossima versione) aggiunge un intervento o una presentazione: un elemento con solo il
+- **Intervento** aggiunge un intervento o una presentazione: un elemento con solo il
   gobbo, da guidare a mano sul palco (vedi *8. Gobbo › Intervento / presentazione*). Il blocco *discorso* invece
   segna solo il tempo in scaletta;
-- **Dove** (dalla prossima versione), accanto al tipo di esecuzione, sceglie dove vanno i nuovi elementi: *In fondo*,
+- **Dove**, accanto al tipo di esecuzione, sceglie dove vanno i nuovi elementi: *In fondo*,
   *In cima* o *Dopo* un brano o blocco dell'elenco; una linea colorata nell'elenco mostra il punto. Dopo ogni
   aggiunta il punto segue l'elemento appena inserito, così più brani di fila restano in ordine. Lo stesso dal clic
   destro su una riga: *Inserisci sopra…* / *Inserisci sotto…*;
@@ -842,7 +842,7 @@ saltare alle **sezioni**, **Loop 1×**, **Loop ∞**, *Annulla salto* e **Fade**
 **Mixer** del computer (dalla prossima versione), su una schermata a parte: tutte le tracce del brano come nel Mixer dell'Arrangement (volume, pan, destinazione, gruppo Rehearsal, M, S, R/W, gain ed EQ toccando il nome), modifiche nella bozza del brano come qui, con **Salva** nella colonna a sinistra; scegliere la vista del computer (Palco, Arrangement, Gobbo, Spartito).
 Il telecomando mostra il brano caricato, il tempo che scorre, la battuta e le sezioni colorate.
 
-Con un **Intervento** caricato (dalla prossima versione) il telecomando mostra in alto la sezione **Intervento**: il
+Con un **Intervento** caricato il telecomando mostra in alto la sezione **Intervento**: il
 testo della slide sul gobbo, quella dopo, due pulsanti grandi **Indietro** / **Avanti**, **Vuota** e l'elenco delle
 slide da toccare. Ai bordi i pulsanti si fermano: per cambiare elemento usa i tasti del brano precedente e successivo.
 
@@ -1175,7 +1175,7 @@ slide successiva in piccolo e un anticipo regolabile. Lo stesso gobbo può andar
 Con **Guida** attivo il gobbo arriva anche a telefoni e tablet: nell'app web, pulsante **Gobbo** della
 scaletta.
 
-### Intervento / presentazione (dalla prossima versione)
+### Intervento / presentazione
 
 Per un saluto, una presentazione, una lettura: un elemento di scaletta con **solo il gobbo**, senza audio e senza
 tempi registrati. Chi è in regia fa avanzare le slide quando serve.
