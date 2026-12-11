@@ -2,7 +2,7 @@ import { formatDuration, itemDuration, PLAYBACK_TYPES } from '../shared/setlists
 import { compareGroups, formatBytes, groupLabel, rehearsalGroup, STEM_ROLES, stemsOf, videoOf } from '../shared/media.js';
 import { keyLabel } from '../shared/music.js';
 import { ensureItems, useMediaCache } from '../lib/mediaCache';
-import { useMix, useSettings } from '../lib/settings';
+import { useMix, useSettings, videoOffset } from '../lib/settings';
 import { trackMuted } from '../lib/songMix';
 import { laneColor, ROLE_COLORS } from '../lib/lanes';
 import Icon from './Icon';
@@ -201,7 +201,7 @@ export default function DetailView({ item, number, lanes, player, mixer, onVideo
         </div>
         <div className="video-box">
           {loaded?.video ? (
-            <SyncedVideo src={loaded.video.src} offset={loaded.video.offset || 0} fades={loaded.video.fades} />
+            <SyncedVideo src={loaded.video.src} offset={videoOffset(loaded.video, settings)} fades={loaded.video.fades} />
           ) : (
             <span className="video-empty">{video ? 'Il video parte quando il brano è nel player.' : 'Nessun video per il brano nel player.'}</span>
           )}

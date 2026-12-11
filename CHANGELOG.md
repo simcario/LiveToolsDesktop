@@ -5,6 +5,12 @@ versioni [SemVer](https://semver.org/lang/it/). Procedura di rilascio: [docs/REL
 
 ## [Non rilasciato]
 
+## [0.1.37] — 2026-12-11
+
+### Sincronia audio/video globale
+- `settings.videoSync` (ms, ±1000, positivo = video in anticipo), come `prompterLead` del gobbo: `videoOffset(video, settings)` in `lib/settings.js` toglie il valore dall'offset di ogni video. Applicato in `usePlayer` (finestra Uscita video, tail, monitor in rete, NDI) e nell'anteprima del Dettaglio.
+- Menu `VideoSyncSelect` nel gruppo *Uscite* della barra dell'Arrangement; Impostazioni › Generale › Video › **Sincronia audio/video** (cursore a passi di 10 ms, −/+).
+
 ## [0.1.36] — 2026-12-10
 
 ### Monitor in rete (LiveTools Monitor)

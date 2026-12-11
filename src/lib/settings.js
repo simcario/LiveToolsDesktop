@@ -56,6 +56,9 @@ export const DEFAULT_SETTINGS = {
   toolbarLabels: false, // names of the categories over the groups
   prompterLead: 0,
   prompterNext: true,
+  // Sincronia video: ms the videos are shown ahead of the audio (negative: later), on every
+  // output (window, preview, monitors, NDI) and on top of the offset of each video. videoOffset below.
+  videoSync: 0,
   // NDI outputs of the video and of the Gobbo (lib/ndi.js); empty name = "LiveTools - Video/Gobbo";
   // latency: ms the picture is sent ahead of the audio (network + receiver).
   ndi: { video: { enabled: false, name: '', latency: 0 }, prompter: { enabled: false, name: '', latency: 0 } },
@@ -142,6 +145,13 @@ export function useSettings() {
 }
 
 export const getSettings = () => settings;
+
+// ---------- Sincronia video ----------
+// As the Anticipo of the Gobbo (prompterLead), one setting for every video output.
+export const VIDEO_SYNC_MAX = 1000; // ms, either way
+export const videoSyncOf = (s) => Math.max(-VIDEO_SYNC_MAX, Math.min(VIDEO_SYNC_MAX, Math.round(Number(s?.videoSync) || 0)));
+/** Seconds of the song where `video` starts on the outputs: its own offset less the global sync (ahead = earlier). */
+export const videoOffset = (video, s) => (Number(video?.offset) || 0) - videoSyncOf(s) / 1000;
 
 // Local mix of each stem (by stem id), on top of the defaults saved on the web.
 export function useMix() {

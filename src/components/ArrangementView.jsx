@@ -8,6 +8,7 @@ import { nearestBarIndex, sectionIndexAt } from '../lib/sections';
 import { useSections } from '../lib/useSections';
 import { gridOf } from '../lib/sync';
 import { useMix } from '../lib/settings';
+import VideoSyncSelect from './VideoSyncSelect';
 import { trackMuted } from '../lib/songMix';
 import { toggleMixerWindow } from '../lib/useMixer';
 import Icon from './Icon';
@@ -2466,6 +2467,7 @@ export default function ArrangementView({ player, item, lanes, settings, update,
         </ToolGroup>
         {onVideoOutput && (
           <ToolGroup id="output" label="Uscite">
+            <VideoSyncSelect settings={settings} update={update} />
             <button className={`btn btn-sm ${videoOpen ? 'is-on' : ''}`} onClick={onVideoOutput} aria-pressed={videoOpen} title={videoOpen ? 'Chiudi l’uscita video (F4)' : 'Apri l’uscita video (F4)'}>
               <Icon name="monitor" size={14} /> Uscita video
             </button>

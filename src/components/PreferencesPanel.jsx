@@ -5,7 +5,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { engine, engineStatus, useEngineStatus } from '../lib/engine';
-import { CLICK_KINDS, CLICK_SOUNDS, DEFAULT_KIND, DEFAULT_SETTINGS, clickKind } from '../lib/settings';
+import { CLICK_KINDS, CLICK_SOUNDS, DEFAULT_KIND, DEFAULT_SETTINGS, VIDEO_SYNC_MAX, clickKind, videoSyncOf } from '../lib/settings';
+import { videoSyncLabel } from './VideoSyncSelect';
 import { checkForUpdates, installUpdate, useUpdater } from '../lib/updater';
 import { pedalDevice, useBluetoothDevices } from '../lib/pedal';
 import { NDI_MAX_LATENCY, defaultNdiName, ndiLatency, useNdiStatus } from '../lib/ndi';
@@ -71,6 +72,18 @@ const SETTINGS = [
       'Cartella dove LiveTools tiene stem e video scaricati, i file caricati da questo computer e le tracce cue generate. ' +
       'Cambiandola, i media già presenti vengono spostati nella nuova cartella.',
     Control: MediaLocation,
+  },
+  {
+    id: 'video.sync',
+    section: 'general',
+    category: 'Video',
+    title: 'Sincronia audio/video',
+    description:
+      'Se in un locale o con un certo proiettore il video arriva in ritardo (o in anticipo) rispetto all’audio, spostalo qui: vale per tutti i video, ' +
+      'su ogni uscita (finestra Uscita video, anteprima, monitor in rete, NDI) e si somma all’offset di ogni brano. ' +
+      'Come l’anticipo del gobbo, si cambia anche dalla barra dell’Arrangement (gruppo Uscite).',
+    keywords: 'offset ritardo anticipo latenza sincronizzazione video audio lip sync proiettore',
+    Control: VideoSync,
   },
   {
     id: 'click.enabled',
@@ -1485,6 +1498,42 @@ function Precount({ settings, update, onBusy, ...item }) {
           <Icon name="plus" size={12} />
         </button>
         <span className="hint">{n === 0 ? 'Nessun precount' : n === 1 ? '1 battuta' : `${n} battute`}</span>
+      </div>
+    </PrefItem>
+  );
+}
+
+// ---------- Video ----------
+
+function VideoSync({ settings, update, onBusy, ...item }) {
+  const ms = videoSyncOf(settings);
+  const set = (v) => update({ videoSync: Math.max(-VIDEO_SYNC_MAX, Math.min(VIDEO_SYNC_MAX, Math.round(v))) });
+  return (
+    <PrefItem {...item} modified={ms !== 0} onReset={() => set(0)}>
+      <div className="pref-row" title="A destra il video si vede prima, a sinistra dopo. Doppio clic: 0">
+        <span className="hint">Ritardo</span>
+        <input
+          className="slider pref-slider"
+          type="range"
+          min={-VIDEO_SYNC_MAX}
+          max={VIDEO_SYNC_MAX}
+          step={10}
+          value={ms}
+          aria-label="Sincronia del video in millisecondi: positivo in anticipo, negativo in ritardo"
+          onChange={(e) => set(Number(e.target.value))}
+          onDoubleClick={() => set(0)}
+        />
+        <span className="hint">Anticipo</span>
+      </div>
+      <div className="pref-row">
+        <button className="btn btn-sm btn-icon" onClick={() => set(ms - 10)} disabled={ms <= -VIDEO_SYNC_MAX} title="Video 10 ms più tardi">
+          <Icon name="minus" size={12} />
+        </button>
+        <span className="pref-value mono">{ms > 0 ? `+${ms}` : ms} ms</span>
+        <button className="btn btn-sm btn-icon" onClick={() => set(ms + 10)} disabled={ms >= VIDEO_SYNC_MAX} title="Video 10 ms prima">
+          <Icon name="plus" size={12} />
+        </button>
+        <span className="hint">{videoSyncLabel(ms)}</span>
       </div>
     </PrefItem>
   );

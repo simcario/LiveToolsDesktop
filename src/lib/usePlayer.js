@@ -18,7 +18,7 @@ import { setNdiStill, setNdiVideoSource } from './ndi';
 import { setMonitorVideo } from './monitors';
 import { liveCueLocal, liveCuePlan, makeLiveCues } from './cueTrack';
 import { ensureFile, missingFiles, requestPeaks } from './mediaCache';
-import { clickVoice, getMix, setMix } from './settings';
+import { clickVoice, getMix, setMix, videoOffset, videoSyncOf } from './settings';
 import { GRID_KEY } from './arrange';
 import { analyze, getSyncChoice, gridUnsure, rangeKey, resolveSource, setSyncChoice, syncSpec } from './sync';
 import { beatMapOf, publishBeatMap } from './beatMap';
@@ -947,29 +947,32 @@ export function usePlayer({ user, setlist, items, settings, canDrive, canEdit, n
   // The video output window asks for the current source when it opens.
   const video = loaded?.video;
   const shownVideo = useRef(null);
+  // Sincronia video (Preferenze): on top of the offset of every video, on every output.
+  const videoSync = videoSyncOf(settings);
   useEffect(() => {
     const song = ctx.current.loaded?.itemId || null;
-    const payload = video ? { src: video.src, offset: video.offset || 0, name: video.name, fades: video.fades || null, song, still } : { src: null, still };
+    const sync = { videoSync };
+    const payload = video ? { src: video.src, offset: videoOffset(video, sync), name: video.name, fades: video.fades || null, song, still } : { src: null, still };
     const prev = shownVideo.current;
     shownVideo.current = video ? { ...video, itemId: ctx.current.loaded?.itemId } : null;
     // A video item still playing when the next song took over: its picture fades out by itself.
     const p = prev && lastPos.current?.[prev.itemId];
     // The monitors in the network (lib/monitors.js) have their own copies of the files: storage paths.
-    const forMonitors = { path: video?.path || null, offset: video?.offset || 0, fades: video?.fades || null, song: video ? song : null, still: screen?.path || null };
+    const forMonitors = { path: video?.path || null, offset: video ? videoOffset(video, sync) : 0, fades: video?.fades || null, song: video ? song : null, still: screen?.path || null };
     if (prev?.fades && p && engineStatus().playing && prev.src !== video?.src) {
       const at = p.position + (Date.now() - p.at) / 1000;
-      emit('video-source', { ...payload, tail: { src: prev.src, offset: prev.offset || 0, fades: prev.fades, at, since: Date.now() } });
-      setMonitorVideo({ ...forMonitors, tail: { path: prev.path, offset: prev.offset || 0, fades: prev.fades, at, since: Date.now() } });
+      emit('video-source', { ...payload, tail: { src: prev.src, offset: videoOffset(prev, sync), fades: prev.fades, at, since: Date.now() } });
+      setMonitorVideo({ ...forMonitors, tail: { path: prev.path, offset: videoOffset(prev, sync), fades: prev.fades, at, since: Date.now() } });
     } else {
       emit('video-source', payload);
       setMonitorVideo(forMonitors);
     }
-    setNdiVideoSource(video);
+    setNdiVideoSource(video && { ...video, offset: videoOffset(video, sync) });
     const un = listen('video-hello', () => emit('video-source', payload));
     return () => {
       un.then((f) => f());
     };
-  }, [video, still]);
+  }, [video, still, videoSync]);
 
   const loadedItem = items.find((i) => i.id === loaded?.itemId) || null;
 

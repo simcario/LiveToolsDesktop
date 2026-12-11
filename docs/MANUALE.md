@@ -336,6 +336,15 @@ traccia video dell'Arrangement (lì finisce nella bozza: *Salva* per tenerlo, Ct
 video deve avere l'audio del brano; se la corrispondenza è incerta (brano molto ripetitivo, video con altro
 audio) te lo dice e puoi correggere l'offset a mano.
 
+**Sincronia audio/video** (globale). A volte il video è a tempo nel brano ma in un certo locale arriva in ritardo
+sull'audio (un proiettore o un televisore lento, un mixer video), oppure tutti i video sono un po' avanti. Invece di
+cambiare l'offset di ogni brano, sposta tutti i video insieme, come l'**Anticipo** del gobbo: dal menu nel gruppo
+*Uscite* della barra dell'Arrangement (*Video in anticipo 100 ms*, *Video in ritardo 50 ms*…) oppure, a passi di
+10 ms fino a 1 secondo, da *Impostazioni › Generale › Video › Sincronia audio/video* (doppio clic sul cursore: 0).
+Vale su questo computer per tutte le uscite (finestra *Uscita video*, anteprima nel Dettaglio, monitor in rete e
+NDI) e si somma all'offset di ogni video e alla *Compensa ritardo* di NDI e monitor. Anticipo = il video si vede
+prima; ritardo = dopo.
+
 **Elementi solo video** (dalla prossima versione). Un elemento della scaletta può essere solo un video, per esempio il
 video d'ingresso: nella scheda del brano scegli il tipo di esecuzione **Video** e carica il video, senza stem. Qui si
 sente il **suono del video** (gruppo *Video* nel mixer del Palco) e, di serie, a fine video parte subito il brano dopo
